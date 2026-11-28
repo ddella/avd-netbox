@@ -1,0 +1,7 @@
+---
+fabric_name: FABRIC
+
+# Disable igmp snooping default
+default_igmp_snooping_enabled: false
+
+p2p_uplinks_mtu: 9214

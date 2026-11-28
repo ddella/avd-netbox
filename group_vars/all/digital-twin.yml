@@ -1,0 +1,71 @@
+---
+#####################################################################
+############################ Digital Twin ###########################
+#####################################################################
+
+digital_twin:
+  fabric:
+    act_os_version: 4.36.3.2M
+    act_username: cvpadmin
+    act_password: "{{ vault.users.cvpadmin.password | default(lookup('ansible.builtin.env', 'CVP_PASSWORD'), true) }}"
+    act_ensure_eapi_access: true
+    act_ensure_ssh_access: true
+    act_internet_access: false
+custom_platform_settings:
+  - platforms:
+      - vEOS-lab
+    default_interface_mtu: 1500
+    p2p_uplinks_mtu: 1500
+    security_entropy_sources:
+      hardware: false
+      hardware_exclusive: false
+    digital_twin:
+      act_node_type: "veos"
+    feature_support:
+      bgp_update_wait_for_convergence: false
+      bgp_update_wait_install: false
+      interface_storm_control: false
+      queue_monitor_length_notify: false
+      evpn_gateway_all_active_multihoming: true
+      evpn_gateway_rd_rt_rewrite: true
+      queue_monitor: false
+      subinterface_mtu: false
+      hardware_validation: false
+      sflow_subinterfaces: false
+      hardware_counters: false
+      address_locking:
+        supported: false
+        ipv4_enforcement_disabled: false
+        ipv6_enforcement_disabled: false
+      sflow: false
+      dot1x_bpdu_bypass: false
+    reload_delay:
+      mlag: 300
+      non_mlag: 330
+  - platforms:
+      - cloudeos
+    default_interface_mtu: 1500
+    p2p_uplinks_mtu: 1500
+    security_entropy_sources:
+      hardware: false
+      hardware_exclusive: false
+    digital_twin:
+      act_node_type: "cloudeos"
+    feature_support:
+      bgp_update_wait_for_convergence: false
+      bgp_update_wait_install: false
+      interface_storm_control: false
+      queue_monitor_length_notify: false
+      evpn_gateway_all_active_multihoming: true
+      evpn_gateway_rd_rt_rewrite: true
+      queue_monitor: false
+      subinterface_mtu: false
+      hardware_validation: false
+      sflow_subinterfaces: false
+      hardware_counters: false
+      address_locking:
+        supported: false
+        ipv4_enforcement_disabled: false
+        ipv6_enforcement_disabled: false
+      sflow: false
+      dot1x_bpdu_bypass: false

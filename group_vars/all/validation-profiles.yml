@@ -1,0 +1,27 @@
+---
+#####################################################################
+############################ Validation profiles ####################
+#####################################################################
+
+# Adjust based on specific hardware platforms and requirements
+validation_profiles:
+  - name: common_validation_profile
+    hardware:
+      min_power_supplies: 4
+      transceiver_manufacturers: ["Arista Networks", "Arastra, Inc."]
+    logging:
+      validate_no_errors_period: 60
+    interfaces:
+      # Settings for the VerifyInterfaceErrDisabled test.
+      errdisable:
+        only_avd_interfaces: true
+    bgp:
+      # Flag to check if the TCP session queues are empty for all BGP peers.
+      check_tcp_queues: true
+# - name: modular_chassis
+#   parent_profile: default
+#   hardware:
+#     min_power_supplies: 4
+#     min_supervisors: 2
+#     min_line_cards: 8
+#     min_fabric_cards: 6

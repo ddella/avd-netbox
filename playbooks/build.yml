@@ -1,0 +1,15 @@
+---
+# Build: AVD input data -> structured config -> EOS CLI configs + documentation.
+# Outputs: intended/structured_configs/, intended/configs/, documentation/
+# Offline only. Does not touch any switch.
+- name: Build configurations and documentation
+  hosts: FABRIC
+  gather_facts: false
+  tasks:
+    - name: Generate AVD structured configurations and fabric documentation
+      ansible.builtin.import_role:
+        name: arista.avd.eos_designs
+
+    - name: Generate device configurations and documentation
+      ansible.builtin.import_role:
+        name: arista.avd.eos_cli_config_gen

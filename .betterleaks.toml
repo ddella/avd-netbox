@@ -1,0 +1,40 @@
+# .betterleaks.toml
+# This must be executed OUTSIDE the Dev Container
+#   mkdir -p /tmp/betterleaks-reports
+#   docker run --rm \
+#     -v "$PWD:/work:ro" \
+#     -v /tmp/betterleaks-reports:/reports \
+#     -w /work \
+#     ghcr.io/betterleaks/betterleaks:v1.10.1 \
+#     dir . -v --config .betterleaks.toml \
+#     --report-format json --report-path /reports/betterleaks-local-report.json
+#
+#   docker run --rm \
+#     -v "$PWD:/work:ro" \
+#     -v /tmp/betterleaks-reports:/reports \
+#     -w /work \
+#     ghcr.io/betterleaks/betterleaks:v1.10.1 \
+#     git . -v --config .betterleaks.toml \
+#     --report-format json --report-path /reports/betterleaks-local-report.json
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Encrypted local Age vault files"
+paths = [
+  '''(^|/)\.secrets/.*\.age$''',
+  '''(?i)intended/''',
+  '''wdc/''',
+  '''qdc/''',
+  '''idc-b3/''',
+  '''ansible-Vault-personal-template.yml''',
+  '''ansible-Vault-secrets-template.yml''',
+  '''documentations/.*'''
+]
+
+# [[rules]]
+# description = "Proprietary Internal API Token"
+# id = "myapp-api-token"
+# regex = '''myapp_[0-9a-zA-Z]{32}'''
+# tags = ["api", "internal"]

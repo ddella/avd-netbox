@@ -1,0 +1,16 @@
+---
+#####################################################################
+##################### Monitor radius dot1x ##########################
+#####################################################################
+
+# custom_structured_configuration_monitor_server_radius:
+#   # Monitor servers used for 802.1X authentication.
+#   service_dot1x: true
+#   probe:
+#     interval: 300
+#     threshold_failure: 2
+#     method: "access-request"
+#     access_request:
+#       username: probetest
+#       password: "{{ lookup('env', 'RADIUS_SERVER1') }}"
+#       password_type: "0"

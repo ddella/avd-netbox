@@ -1,0 +1,24 @@
+---
+#####################################################################
+######################## Management Security ########################
+#####################################################################
+
+custom_structured_configuration_management_security:
+  # entropy_sources:
+  # hardware: true
+  password:
+    policies:
+      - name: local_password_hardening
+        minimum:
+          digits: 2
+          length: 10
+          lower: 2
+          special: 1
+          upper: 1
+        maximum:
+          repetitive: 1
+          sequential: 2
+
+custom_structured_configuration_management_accounts:
+  password:
+    policy: local_password_hardening

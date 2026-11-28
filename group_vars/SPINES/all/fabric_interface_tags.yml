@@ -1,0 +1,18 @@
+---
+# CloudVision Interface TAGS to specific hostnames
+
+fabric_interface_tags:
+  ##################
+  ##### SPINES #####
+  ##################
+  dc1-spine1:
+    - interface: Ethernet1-6
+      tags:
+        - name: use
+          value: leafs
+
+  dc1-spine2:
+    - interface: Ethernet1-6
+      tags:
+        - name: use
+          value: leafs

@@ -1,0 +1,72 @@
+---
+# CloudVision Interface TAGS to specific hostnames
+
+fabric_interface_tags:
+  ##################
+  ##### LEAFS1 #####
+  ##################
+  dc1-leaf1a:
+    - interface: Ethernet1-2
+      tags:
+        - name: use
+          value: spines
+    - interface: Ethernet3-4
+      tags:
+        - name: use
+          value: mlag
+
+  dc1-leaf1b:
+    - interface: Ethernet1-2
+      tags:
+        - name: use
+          value: spines
+    - interface: Ethernet3-4
+      tags:
+        - name: use
+          value: mlag
+
+  ##################
+  ##### LEAFS2 #####
+  ##################
+  dc1-leaf2a:
+    - interface: Ethernet1-2
+      tags:
+        - name: use
+          value: spines
+    - interface: Ethernet3-4
+      tags:
+        - name: use
+          value: mlag
+
+  dc1-leaf2b:
+    - interface: Ethernet1-2
+      tags:
+        - name: use
+          value: spines
+    - interface: Ethernet3-4
+      tags:
+        - name: use
+          value: mlag
+
+  ##################
+  ##### LEAFS3 #####
+  ##################
+  dc1-leaf3a:
+    - interface: Ethernet1-2
+      tags:
+        - name: use
+          value: spines
+    - interface: Ethernet3-4
+      tags:
+        - name: use
+          value: mlag
+
+  dc1-leaf3b:
+    - interface: Ethernet1-2
+      tags:
+        - name: use
+          value: spines
+    - interface: Ethernet3-4
+      tags:
+        - name: use
+          value: mlag

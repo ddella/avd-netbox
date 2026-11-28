@@ -1,0 +1,23 @@
+---
+#####################################################################
+################################ DNS ################################
+#####################################################################
+# https://avd.arista.com/6.5/ansible_collections/arista/avd/roles/eos_designs/docs/data-models.html#dns
+
+# Define the default name for the default mgmt VRF
+dns_vrf_name: "use_mgmt_interface_vrf"  # "use_default_mgmt_method_vrf"
+dns_vrf_list: []
+
+dns_settings:
+  servers:
+    - ip_address: 192.168.13.16
+      vrf: "{{ dns_vrf_name }}"
+    - ip_address: 192.168.13.17
+      vrf: "{{ dns_vrf_name }}"
+
+  set_source_interfaces: true
+  vrfs: "{{ dns_vrf_list }}"
+
+dns_settings_profiles:
+  - profile: common_dns_profile
+    domain: kloud.lan

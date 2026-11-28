@@ -1,0 +1,28 @@
+---
+#####################################################################
+################################ IPFix ##############################
+#####################################################################
+
+# fabric_flow_tracking:
+#   uplinks:
+#     enabled: true
+#     name: ftr1
+#   downlinks:
+#     enabled: false
+#     name: ftr1
+#   endpoints:
+#     enabled: false
+#     name: ftr1
+#   mlag_interfaces:
+#     enabled: false
+#     name: ftr1
+
+# flow_tracking_settings:
+#   sampled:
+#     sample: 10000
+#   trackers:
+#     - name: ftr1
+#       record_export:
+#         on_inactive_timeout: 300000
+#         on_interval: 15000
+#       export_to_cloudvision: true

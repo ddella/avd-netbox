@@ -1,0 +1,41 @@
+---
+# Phase 1 static inventory: 2 spines + 6 leaves (3 MLAG pairs), one site (DC1).
+# Host names MUST match the node names in group_vars/SPINES and group_vars/LEAFS.
+# ansible_host = management IP. These IPs match the containerlab lab (clab/topology.clab.yml).
+# For the physical pilot, replace them with the real OOB management IPs
+# (or move to the NetBox dynamic inventory, see nb_inventory.yml).
+all:
+  children:
+    FABRIC:
+      children:
+        DC1:
+          children:
+            SPINES:
+              hosts:
+                dc1-spine1:
+                  ansible_host: 172.31.255.11
+                dc1-spine2:
+                  ansible_host: 172.31.255.12
+            LEAFS:
+              hosts:
+                dc1-leaf1a:
+                  ansible_host: 172.31.255.21
+                dc1-leaf1b:
+                  ansible_host: 172.31.255.22
+                dc1-leaf2a:
+                  ansible_host: 172.31.255.23
+                dc1-leaf2b:
+                  ansible_host: 172.31.255.24
+                dc1-leaf3a:
+                  ansible_host: 172.31.255.25
+                dc1-leaf3b:
+                  ansible_host: 172.31.255.26
+
+    # Where tenants/VRFs/VLANs are deployed (eos_designs filters on these groups).
+    NETWORK_SERVICES:
+      children:
+        LEAFS:
+    # Where servers/endpoints are connected.
+    CONNECTED_ENDPOINTS:
+      children:
+        LEAFS:

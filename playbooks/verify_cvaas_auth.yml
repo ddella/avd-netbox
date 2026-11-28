@@ -1,0 +1,208 @@
+---
+# This Ansible Playbook tests access to CVaaS via a service token.
+# If successful, you should see an abandoned workspace in CloudVision.
+
+# Create a service token:
+# Settings ➜ Access Management ➜ Service Accounts ➜ New Service Account
+
+# 👉 Run command: ansible-playbook -i localhost, -c local -e "user=DDN" playbooks/verify_cvaas_auth.yml
+#   You can omit: -e "user=DDN" to use the local username
+
+# Robustness rules used below:
+#   - REQUIRED values (CVaaS server and token) are checked first, with a clear message.
+#   - OPTIONAL values (versions, metadata, image name) fall back to 'unknown'.
+#   - The workspace ID is generated once, locally, instead of being parsed from the API reply.
+#   - Once the workspace exists, it is ALWAYS abandoned, even if tagging fails.
+
+- name: Test CloudVision Write Access (Create Workspace)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    # Evaluates: 1. CLI (-e "user=xxx") -> 2. Environment Var. (USER) -> 3. Fallback string
+    active_user: "{{ user | default(lookup('ansible.builtin.env', 'USER'), true) | default('Automated Runner', true) }}"
+    unknown: "unknown"
+
+  ### Load the encrypted files. We have a main Vault and each user has a personal vault for their CV token
+  # 👉 The path is relative to the Playbooks directory 👈
+  pre_tasks:
+    - name: 🚀 Load and merge Vault files
+      ansible.builtin.import_tasks: ../common_tasks/load_vaults.yml
+
+  tasks:
+    ### Required values: stop early with a clear message ###
+    - name: ✅ Check that the CloudVision server and token are defined in the vault
+      ansible.builtin.assert:
+        that:
+          - vault is defined
+          - vault.personal.cvaas.server | default('', true) | length > 0
+          - vault.personal.cvaas.cv_token | default('', true) | length > 0
+        fail_msg: >-
+          Missing CloudVision settings. Expected in the personal vault:
+          vault.personal.cvaas.server and vault.personal.cvaas.cv_token
+        success_msg: "CloudVision server and token found"
+        quiet: true
+
+    ### Set the token for CVP/CVaaS and the CVP server ###
+    - name: 🔧 Set CloudVision variables ['cv_server' and 'cv_token']
+      ansible.builtin.set_fact:
+        cv_server: "{{ vault.personal.cvaas.server | regex_replace('^https?://', '') | regex_replace('/+$', '') }}"
+        cv_token: "{{ vault.personal.cvaas.cv_token }}"
+        cv_verify_certs: true  # Enable TLS verification
+        # Generated once and reused by every call below
+        cv_workspace_id: "{{ (now(fmt='%Y%m%d%H%M%S%f') ~ active_user) | to_uuid }}"
+
+    ### Optional values: never fail, fall back to 'unknown' ###
+    - name: Get installed Arista AVD version
+      ansible.builtin.command: ansible-galaxy collection list arista.avd --format json
+      register: avd_version_cmd
+      changed_when: false
+      failed_when: false
+
+    - name: Get Python version
+      ansible.builtin.command: "{{ ansible_playbook_python | default('python3') }} -V"
+      register: python_version_cmd
+      changed_when: false
+      failed_when: false
+
+    - name: Save versions and metadata (with fallbacks)
+      vars:
+        avd_collections: "{{ (avd_version_cmd.stdout | default('{}', true) | from_json).values() | list }}"
+        personal_meta: "{{ vault.personal.metadata.personal_token | default({}, true) }}"
+        shared_meta: "{{ vault.metadata.shared_secrets | default({}, true) }}"
+      ansible.builtin.set_fact:
+        # ansible-galaxy JSON: {"<collections path>": {"arista.avd": {"version": "x.y.z"}}}
+        # (a Jinja loop, because the key contains a dot and map(attribute=...) would read it as nested keys)
+        avd_version: >-
+          {%- set found = namespace(version=unknown) -%}
+          {%- for path in avd_collections if 'arista.avd' in path -%}
+          {%- set found.version = path['arista.avd'].version | default(unknown, true) -%}
+          {%- endfor -%}
+          {{ found.version }}
+        python_version: "{{ (python_version_cmd.stdout | default('', true)).split() | last | default(unknown, true) }}"
+        exec_host: "{{ lookup('ansible.builtin.pipe', 'hostname') | default(unknown, true) }}"
+        docker_image: >-
+          {{ lookup('ansible.builtin.env', 'AVD_IMAGE_NAME')
+            | default(lookup('ansible.builtin.env', 'DEVCONTAINER_IMAGE'), true)
+            | default('Unknown Image', true) }}
+        # Tag label -> value. Empty or missing values become 'unknown' (CloudVision rejects empty tag values).
+        cv_tags:
+          API_token: "...{{ cv_token[-10:] }}"
+          token_version: "{{ personal_meta.version | default(unknown, true) }}"
+          token_expiry: "{{ personal_meta.token_expiry | default(unknown, true) }}"
+          token_environment: "{{ personal_meta.environment | default(unknown, true) }}"
+          shared_secrets_version: "{{ shared_meta.version | default(unknown, true) }}"
+          shared_secrets_environment: "{{ shared_meta.environment | default(unknown, true) }}"
+
+    ### Print the token for CVP/CVaaS for DEBUG ONLY ###
+    ### ✋ DO NOT PRINT THE FULL TOKEN ✋ ###
+    - name: "🕵️ DEBUG: CloudVision settings and metadata"
+      ansible.builtin.debug:
+        msg:
+          - "CloudVision server  cv_server: [{{ cv_server }}]"
+          - "CloudVision token   cv_token : [....{{ cv_token[-10:] }}]"
+          - "Workspace ID                 : [{{ cv_workspace_id }}]"
+          - "AVD {{ avd_version }} | Python {{ python_version }} | Host {{ exec_host }} | Image {{ docker_image }}"
+          - "Tags: {{ cv_tags }}"
+
+    - name: ✍️ Create a BOGUS Workspace
+      ansible.builtin.uri:
+        url: "https://{{ cv_server }}/api/v3/services/arista.workspace.v1.WorkspaceConfigService/Set"
+        method: POST
+        headers:
+          Authorization: "Bearer {{ cv_token }}"
+          Content-Type: "application/json"
+        validate_certs: "{{ cv_verify_certs }}"
+        timeout: 30
+        status_code: 200
+        body_format: json
+        body:
+          value:
+            key:
+              workspaceId: "{{ cv_workspace_id }}"
+            displayName: "🤥 Bogus Ansible Test by {{ active_user }} {{ now(fmt='%Y%m%d-%H:%M:%S') }}"
+            description: >-
+              🎬 Bogus Workspace Creation
+              👤 Engineer: {{ active_user }}
+              📅 Date/Time: {{ now(fmt='%Y-%m-%d %H:%M:%S %Z') }}
+              🚀 AVD Version: {{ avd_version }}
+              🐍 Python Version: {{ python_version }}
+              💻 Execution Host: {{ exec_host }}
+              🐳 Docker Image: {{ docker_image }}
+      register: cv_write_test
+
+    - name: "🕵️ DEBUG: Workspace creation"
+      ansible.builtin.debug:
+        msg:
+          - "Workspace created: [{{ cv_workspace_id }}]"
+          - "Reply: [{{ cv_write_test.json | default('No content', true) }}]"
+
+    # The workspace exists from here on: always abandon it, even if tagging fails.
+    - name: Tag and abandon the bogus workspace
+      block:
+        # Workspaces ➜ Closed Workspaces ➜ Select the workspace ➜ View All Modification Details
+        - name: 🏷️ Create TAGS in bogus workspace
+          ansible.builtin.uri:
+            url: "https://{{ cv_server }}/api/v3/services/arista.tag.v2.TagConfigService/SetSome"
+            method: POST
+            headers:
+              Authorization: "Bearer {{ cv_token }}"
+              Content-Type: "application/json"
+            validate_certs: "{{ cv_verify_certs }}"
+            timeout: 30
+            status_code: 200
+            body_format: json
+            body:
+              values: "{{ cv_tag_values }}"
+          vars:
+            # One SetSome entry per tag in cv_tags (built-in filters only, no extra collection needed)
+            cv_tag_json: >-
+              [{%- for label, value in cv_tags.items() -%}
+              {{ {'remove': false, 'key': {'workspaceId': cv_workspace_id, 'elementType': 'ELEMENT_TYPE_DEVICE',
+                  'label': label, 'value': value | string}} | to_json }}{{ ',' if not loop.last }}
+              {%- endfor -%}]
+            cv_tag_values: "{{ cv_tag_json | from_json }}"
+          register: cv_tag_test
+
+        - name: "🕵️ DEBUG: TAGS creation"
+          ansible.builtin.debug:
+            msg:
+              - "TAGS created successfully!"
+              - "Status: [{{ cv_tag_test.status | default(unknown) }}] | Results: {{ cv_tag_test.json | default('Success - No Content', true) }}"
+
+      always:
+        - name: 🚫 ABANDON the created CloudVision Workspace
+          ansible.builtin.uri:
+            url: "https://{{ cv_server }}/api/v3/services/arista.workspace.v1.WorkspaceConfigService/Set"
+            method: POST
+            headers:
+              Authorization: "Bearer {{ cv_token }}"
+              Content-Type: "application/json"
+            validate_certs: "{{ cv_verify_certs }}"
+            timeout: 30
+            status_code: 200
+            body_format: json
+            body:
+              value:
+                key:
+                  workspaceId: "{{ cv_workspace_id }}"
+                # You must include the displayName when updating via Set
+                displayName: "🚫 Abandon ➜ {{ cv_write_test.json[0].value.display_name }}"
+                description: >-
+                  🎬 Abandon bogus workspace
+                  👤 Engineer: {{ active_user }}
+                  📅 Date/Time: {{ now(fmt='%Y-%m-%d %H:%M:%S %Z') }}
+                  🚀 AVD Version: {{ avd_version }}
+                  🐍 Python Version: {{ python_version }}
+                  💻 Execution Host: {{ exec_host }}
+                  🐳 Docker Image: {{ docker_image }}
+                request: "REQUEST_ABANDON"
+                requestParams:
+                  requestId: "{{ (now(fmt='%Y%m%d%H%M%S%f') ~ 'abandon') | to_uuid }}"
+          register: cv_abandon_test
+
+        - name: "🕵️ DEBUG: Abandon Workspace"
+          ansible.builtin.debug:
+            msg:
+              - "Workspace successfully abandoned!"
+              - "Results: [{{ cv_abandon_test.json | default('No content', true) }}]"

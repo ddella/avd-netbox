@@ -1,0 +1,18 @@
+---
+# OPTIONAL: deploy through CloudVision (CVaaS or on-prem) instead of eAPI.
+# Creates a workspace and change control. With the defaults below, the change
+# control is created but NOT approved/executed, so a human reviews it in CloudVision.
+# Requires cv_settings in group_vars/FABRIC/fabric_variables.yml and vault_cv_token.
+- name: Deploy configurations via CloudVision
+  hosts: FABRIC
+  gather_facts: false
+  connection: local
+  tasks:
+    - name: Deploy configurations via CloudVision
+      ansible.builtin.import_role:
+        name: arista.avd.cv_deploy
+      vars:
+        cv_server: "{{ vault.cvaas.server }}"  # CVaaS (see cv_deploy docs for regional URLs), or on-prem CVP address
+        cv_token: "{{ vault.cvaas.cv_token }}"
+        cv_submit_workspace: true
+        cv_run_change_control: false

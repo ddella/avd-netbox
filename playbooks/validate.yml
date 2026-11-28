@@ -1,0 +1,17 @@
+---
+# Post-deploy state validation with ANTA.
+# In AVD 6.x the old 'eos_validate_state' role is REMOVED; 'anta_runner' replaces it.
+# By default it builds a per-device test catalog from intended/structured_configs
+# (BGP/EVPN sessions, MLAG, interfaces, LLDP vs. intended topology, loopback reachability...)
+# and (with user_catalogs_enabled) adds custom catalogs found in anta/user_catalogs/.
+# Reports are written under anta/.
+- name: Validate fabric state with ANTA
+  hosts: FABRIC
+  gather_facts: false
+  connection: local
+  tasks:
+    - name: Run ANTA on EOS devices
+      ansible.builtin.import_role:
+        name: arista.avd.anta_runner
+      vars:
+        user_catalogs_enabled: true   # merge anta/user_catalogs/*.yml

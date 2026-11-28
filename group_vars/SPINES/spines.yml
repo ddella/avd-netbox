@@ -1,0 +1,31 @@
+---
+type: spine
+
+spine:
+  defaults:
+    # cEOSLab for the lab. For hardware use the real platform (e.g. 7050X3, 7280R3)
+    # and add matching default_interfaces in FABRIC/fabric_variables.yml.
+    platform: cEOSLab
+    # cEOS in containerlab uses Management0 (AVD's cEOSLab default is Management1).
+    # REMOVE for hardware: fixed switches use Management1, the platform default.
+    mgmt_interface: Management0
+    loopback_ipv4_pool: 10.255.0.0/27
+    bgp_as: 65000
+    # aaa_settings_profile: radius_profile
+    aaa_settings_profile: common_aaa
+    dns_settings_profile: common_dns_profile
+    ntp_settings_profile: common_ntp_profile
+    # cv_settings_profile: common_cv_profile
+    # validation_profile: common_validation_profile
+
+  node_groups:
+    # This is safe for spines. The spine node type doesn't support MLAG,
+    # so two nodes in a group don't become an MLAG pair the way leaves do.
+    - group: DC1_SPINE
+      nodes:
+        - name: dc1-spine1
+          id: 1
+          mgmt_ip: 172.31.255.11/24
+        - name: dc1-spine2
+          id: 2
+          mgmt_ip: 172.31.255.12/24

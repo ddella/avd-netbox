@@ -1,0 +1,21 @@
+---
+#####################################################################
+############################ Service ACL ############################
+#####################################################################
+
+custom_structured_configuration_standard_access_lists:
+  - name: SNMP-ACL
+    entries:
+      - sequence: 10
+        action: "permit"
+        source: "0.0.0.0/0"
+  - name: SSH-ACL
+    entries:
+      - sequence: 10
+        action: "permit"
+        source: "0.0.0.0/0"
+  - name: EAPI-ACL
+    entries:
+      - sequence: 10
+        action: "permit"
+        source: "0.0.0.0/0"

@@ -1,0 +1,33 @@
+---
+# Default interface roles per node type.
+# Lab (cEOS) cabling, see clab/topology.clab.yml:
+#   spine Ethernet1-6  -> leaf1a..leaf3b Ethernet1 (spine1) / Ethernet2 (spine2)
+#   leaf  Ethernet1-2  uplinks, Ethernet3-4 MLAG peer-link, Ethernet5+ servers
+# For hardware, add an entry per real platform (e.g. platforms: [7050X3]) with the real ports.
+
+default_interfaces:
+  - types: [spine]
+    platforms: [default]
+    downlink_interfaces: [Ethernet1-6]
+  - types: [l3leaf]
+    platforms: [default]
+    uplink_interfaces: [Ethernet1-2]
+    mlag_interfaces: [Ethernet3-4]
+
+# default_interfaces:
+#   - types: [spine]
+#     platforms: [7050X3]
+#     downlink_interfaces: [Ethernet1-48]
+#   - types: [l3leaf]
+#     platforms: [720DP]
+#     uplink_interfaces: [Ethernet1, Ethernet2]
+#     mlag_interfaces: [Ethernet6, Ethernet7]
+#     # mlag_interfaces_speed: 10gfull
+#     # mlag_interfaces_speed: 10gfull
+#     downlink_interfaces: [Ethernet4-5, Ethernet8-48]
+#   - types: [l2leaf]
+#     platforms: [720DP]
+#     uplink_interfaces: [Ethernet1, Ethernet2]
+#     mlag_interfaces: [Ethernet6, Ethernet7]
+#     # mlag_interfaces_speed: 10gfull
+#     # mlag_interfaces_speed: 10gfull

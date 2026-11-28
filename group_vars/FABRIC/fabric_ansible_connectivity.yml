@@ -1,0 +1,12 @@
+---
+# How Ansible (eos_config_deploy_eapi) and ANTA (anta_runner) reach the switches: eAPI over HTTPS.
+ansible_connection: ansible.netcommon.httpapi
+ansible_network_os: arista.eos.eos
+# Credentials come from the vault file (group_vars/FABRIC/vault.yml).
+ansible_user: "{{ vault_ansible_user }}"
+ansible_password: "{{ vault_ansible_password }}"
+ansible_become: true
+ansible_become_method: enable
+ansible_httpapi_use_ssl: true
+# Lab: self-signed eAPI certs. Pilot: set true once switches have trusted certs.
+ansible_httpapi_validate_certs: false

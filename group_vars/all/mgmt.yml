@@ -1,0 +1,22 @@
+---
+#####################################################################
+############################### MGMT ################################
+#####################################################################
+# https://avd.arista.com/6.5/ansible_collections/arista/avd/roles/eos_designs/docs/data-models.html#management-interface
+# Out-of-Band (OOB) management interface settings.
+### GLOBAL DEFAULT: Management Gateway IP
+### Set to NULL to prevent accidental routing to a default IP.
+### This MUST be overridden in specific 'group_vars/all' (e.g., mgmt.yml).
+mgmt_gateway_ip: NULL
+mgmt_intf: NULL
+
+### --- DO NOT MODIFY BELOW THIS LINE ---
+### These settings apply globally and dynamically inherit the gateway IP from groups.
+mgmt_interface_settings:
+  description: oob-management
+  interface: "{{ mgmt_intf }}"
+  vrf: MGMT   # case-sensitive in EOS: must match the switches (clab startup config uses MGMT)
+  vrf_routing: false
+# OOB Management interface gateway in IPv4 format.
+# Used as next-hop for default gateway or static routes defined under 'mgmt_destination_networks'.
+mgmt_gateway: "{{ mgmt_gateway_ip }}"

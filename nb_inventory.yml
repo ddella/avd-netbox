@@ -1,0 +1,61 @@
+---
+# =============================================================================
+# PHASE 2 - NetBox dynamic inventory (netbox.netbox.nb_inventory)
+# =============================================================================
+# NOT USED in phase 1. ansible.cfg points to inventory.yml.
+#
+# To switch:
+#   1. export NETBOX_API=https://netbox.example.com  and
+#       NETBOX_TOKEN=nbt_XXXXXXXXXXXX.YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+#      on your workstation BEFORE opening the dev container (passed via containerEnv).
+#   2. In ansible.cfg set:  inventory = nb_inventory.yml,inventory_groups.yml
+#   3. Test:  ansible-inventory --graph
+#      The graph must show the same FABRIC / DC1 / SPINES / LEAFS tree as inventory.yml.
+#
+# Notes:
+#   - The file name must end in nb_inventory.yml or netbox.yml for the plugin to accept it.
+#   - NetBox device names must equal AVD node names (dc1-spine1, dc1-leaf1a, ...).
+#   - ansible_host is taken from the device's primary IPv4 in NetBox.
+#   - NetBox 4.5+ v2 tokens (nbt_<key>.<token>) must be sent as "Bearer". The plugin
+#     sends a plain-string token as "Token <x>", which v2 tokens reject (403), so the
+#     token below uses the dict form.
+#   - Your internal root CA goes in certs/root-ca.crt (public, safe to commit).
+#     See netbox-docker-install.md section 11.
+#   - NetBox data is only used for INVENTORY here. Fabric intent (node ids, ASNs,
+#     VLANs, VRFs) still comes from group_vars until the exporter
+#     (scripts/netbox_export.py) writes it. See README.
+# =============================================================================
+plugin: netbox.netbox.nb_inventory
+
+# Avoid warning Ansible reserved names (play keywords) for NetBox host vars
+rename_variables:
+  - pattern: '^serial$'
+    repl: 'nb_serial'
+  - pattern: '^tags$'
+    repl: 'nb_tags'
+
+# api_endpoint comes from the NETBOX_API env var.
+token:
+  type: Bearer
+  value: "{{ lookup('ansible.builtin.env', 'NETBOX_TOKEN') }}"
+validate_certs: true            # keep true; trust your CA with ca_path instead of disabling
+ca_path: certs/root-ca.crt      # internal root CA that signed the NetBox certificate
+config_context: false
+interfaces: false               # set true when the exporter/mapping needs interfaces + IPs
+fetch_all: false
+virtual_chassis_name: false
+
+# Only the pilot site, only Arista devices that are active or planned.
+device_query_filters:
+  - site: dc1                   # NetBox site slug
+  - manufacturer: arista
+  - tag: avd-pilot              # tag the 8 pilot switches in NetBox
+
+# Produces groups "device_roles_spine" and "device_roles_leaf".
+# inventory_groups.yml maps these to the AVD groups SPINES / LEAFS.
+group_by:
+  - device_roles
+
+# Optional: build extra host vars from NetBox data, e.g.
+# compose:
+#   avd_node_id: custom_fields.avd_node_id

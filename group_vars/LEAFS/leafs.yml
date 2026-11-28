@@ -1,0 +1,58 @@
+---
+type: l3leaf
+
+l3leaf:
+  defaults:
+    platform: cEOSLab                       # change for hardware (see spines.yml)
+    # cEOS in containerlab uses Management0 (AVD's cEOSLab default is Management1).
+    # REMOVE for hardware: fixed switches use Management1, the platform default.
+    mgmt_interface: Management0
+    loopback_ipv4_pool: 10.255.0.0/27       # Loopback0 (router-id / EVPN peering)
+    loopback_ipv4_offset: 2                 # = number of spines, avoids overlap with spine loopbacks
+    vtep_loopback_ipv4_pool: 10.255.1.0/27  # Loopback1 (VTEP)
+    uplink_switches: [dc1-spine1, dc1-spine2]
+    uplink_ipv4_pool: 10.255.255.0/26       # /31 P2P leaf <-> spine
+    mlag_peer_ipv4_pool: 10.255.1.64/27
+    mlag_peer_l3_ipv4_pool: 10.255.1.96/27
+    virtual_router_mac_address: 00:1c:73:00:00:99
+    spanning_tree_priority: 4096
+    spanning_tree_mode: mstp
+
+    # aaa_settings_profile: radius_profile
+    aaa_settings_profile: common_aaa
+    dns_settings_profile: common_dns_profile
+    ntp_settings_profile: common_ntp_profile
+    # cv_settings_profile: common_cv_profile
+    # validation_profile: common_validation_profile
+
+  # Two nodes in a node_group automatically form an MLAG pair (same BGP ASN).
+  node_groups:
+    - group: DC1_LEAF1
+      bgp_as: 65101
+      nodes:
+        - name: dc1-leaf1a
+          id: 1
+          mgmt_ip: 172.31.255.21/24
+        - name: dc1-leaf1b
+          id: 2
+          mgmt_ip: 172.31.255.22/24
+    - group: DC1_LEAF2
+      bgp_as: 65102
+      nodes:
+        - name: dc1-leaf2a
+          id: 3
+          mgmt_ip: 172.31.255.23/24
+        - name: dc1-leaf2b
+          id: 4
+          mgmt_ip: 172.31.255.24/24
+    # Pair 3: candidate border/service leaf (plan open question Q3).
+    # External routing (l3_edge / external BGP) is added here once decided.
+    - group: DC1_LEAF3
+      bgp_as: 65103
+      nodes:
+        - name: dc1-leaf3a
+          id: 5
+          mgmt_ip: 172.31.255.25/24
+        - name: dc1-leaf3b
+          id: 6
+          mgmt_ip: 172.31.255.26/24

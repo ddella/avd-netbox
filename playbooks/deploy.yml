@@ -1,0 +1,18 @@
+---
+# Deploy intended/configs/<host>.cfg to the switches over eAPI (config replace).
+#
+# ALWAYS dry-run first and read the diff:
+#   ansible-playbook deploy.yml --check --diff [--limit dc1-leaf1a]
+# Then:
+#   ansible-playbook deploy.yml --diff [--limit ...]
+#
+# Running configs are backed up to config_backup/ before and after the push.
+- name: Deploy configurations to devices using eAPI
+  hosts: FABRIC
+  gather_facts: false
+  vars:
+    eos_config_deploy_eapi_pre_running_config_backup: true
+  tasks:
+    - name: Deploy configurations to devices
+      ansible.builtin.import_role:
+        name: arista.avd.eos_config_deploy_eapi

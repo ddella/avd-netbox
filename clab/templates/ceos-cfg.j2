@@ -1,0 +1,30 @@
+hostname {{ .ShortName }}
+{# username admin privilege 15 secret admin #}
+username admin privilege 15 role network-admin secret 0 admin
+username daniel privilege 15 role network-admin nopassword
+username daniel ssh-key ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB2uNguN96aaR7WE/PJSPk8QmC7g8RvkGLmgmUzpss54 daniel@evpn.kloud.lan
+username daniel ssh-key secondary ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINgpKYrcwH0toFh/DmeedaxXZzzp1Qe8Hvgp0wWl74S6 daniel.dellanoce@arista.com
+!
+aaa authentication login default local
+aaa authorization exec default local
+!
+vrf instance MGMT
+!
+interface Management0
+  description OOB_MANAGEMENT
+  vrf MGMT
+{{ if .MgmtIPv4Address }}   ip address {{ .MgmtIPv4Address }}/{{ .MgmtIPv4PrefixLength }}{{end}}
+  exit
+!
+{{ if index .Labels "mgmt_ipv4_gateway" }}ip route vrf MGMT 0.0.0.0/0 {{ index .Labels "mgmt_ipv4_gateway" }}{{end}}
+!
+management api http-commands
+  no shutdown
+  !
+  vrf MGMT
+    no shutdown
+!
+ip name-server vrf {{ index .Config.Vars "mgmt_vrf" }} {{ index .Config.Vars "dns_server" }}
+ntp server vrf {{ index .Config.Vars "mgmt_vrf" }} {{ index .Config.Vars "ntp_server" }} prefer iburst
+!
+end

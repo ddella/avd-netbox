@@ -1,0 +1,61 @@
+---
+# Centralized dictionary mapping tags to specific hostnames
+# from the 'inventory.yml' file.
+
+fabric_device_tags:
+  ##################
+  ##### LEAFS1 #####
+  ##################
+  dc1-leaf1a:
+    - name: role
+      value: leaf
+    - name: devicerole
+      value: hypervisors
+    - name: position
+      value: "1"
+
+  dc1-leaf1b:
+    - name: role
+      value: leaf
+    - name: devicerole
+      value: hypervisors
+    - name: position
+      value: "2"
+
+  ##################
+  ##### LEAFS2 #####
+  ##################
+  dc1-leaf2a:
+    - name: role
+      value: leaf
+    - name: devicerole
+      value: servers
+    - name: position
+      value: "1"
+
+  dc1-leaf2b:
+    - name: role
+      value: leaf
+    - name: devicerole
+      value: servers
+    - name: position
+      value: "2"
+
+  ##################
+  ##### LEAFS3 #####
+  ##################
+  dc1-leaf3a:
+    - name: role
+      value: leaf
+    - name: devicerole
+      value: vsan
+    - name: position
+      value: "1"
+
+  dc1-leaf3b:
+    - name: role
+      value: leaf
+    - name: devicerole
+      value: vsan
+    - name: position
+      value: "2"

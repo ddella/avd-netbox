@@ -1,0 +1,50 @@
+---
+# bgp peer groups passwords
+bgp_peer_groups:
+  ipv4_underlay_peers:
+    cleartext_password: >-
+      {{ vault.bgp_peerings.underlay.password | default(lookup('ansible.builtin.env',
+      'BGP_PASSWORD'), true) }}
+  evpn_overlay_peers:
+    cleartext_password: >-
+      {{ vault.bgp_peerings.underlay.password | default(lookup('ansible.builtin.env',
+      'BGP_PASSWORD'), true) }}
+  mlag_ipv4_underlay_peer:
+    cleartext_password: >-
+      {{ vault.bgp_peerings.underlay.password | default(lookup('ansible.builtin.env',
+      'BGP_PASSWORD'), true) }}
+  mlag_ipv4_vrfs_peer:
+    name: "MLAG-IPv4-VRFS-PEER"
+    cleartext_password: >-
+      {{ vault.bgp_peerings.underlay.password | default(lookup('ansible.builtin.env',
+      'BGP_PASSWORD'), true) }}
+
+# BGP defaults
+bgp_maximum_paths: 128
+bgp_ecmp: 128
+bgp_distance:
+  external_routes: 20
+  internal_routes: 200
+  local_routes: 200
+bgp_graceful_restart:
+  enabled: true
+  restart_time: 300
+bgp_as_notation: "asdot"
+# BGP update wait commands will be disabled for vEOS
+bgp_update_wait_install: true
+
+# Optimizations to filter prefixes with the peer's ASN in the AS Path
+evpn_prevent_readvertise_to_server: true
+underlay_filter_peer_as: true
+
+# Enable vlan aware bundles
+evpn_vlan_aware_bundles: false
+
+# Enable RT membership
+evpn_overlay_bgp_rtc: true
+
+# Adjust default bfd values, to avoid high CPU.
+bfd_multihop:
+  interval: 1200
+  min_rx: 1200
+  multiplier: 3

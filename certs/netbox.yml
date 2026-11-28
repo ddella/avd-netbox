@@ -1,0 +1,53 @@
+---
+ca:
+  # Fully Qualified Domain Name (FQDN) for the certificate
+  server_name: ca
+  # server_name: rootca.kloud.lan
+subca:
+  # Fully Qualified Domain Name (FQDN) for the certificate
+  server_name: int
+  # server_name: subroot.kloud.lan
+crt:
+  # The private key type, e.g. rsa2048, rsa4096, prime256v1, secp256k1, secp384r1, secp521r1
+  key_type: prime256v1
+  # Fully Qualified Domain Name (FQDN) for the certificate
+  server_name: netbox.kloud.lan
+  # The digest of the certificate, e.g. sha3-256, sha3-384, sha3-512, sha384, sha512, sha512-224, sha512-256, shake128
+  # openssl list -digest-commands
+  digest: sha256
+  # The number of days for the validity of the certificate
+  days: 1825
+  country: CA
+  state: Qc
+  city: Laval
+  organization: "IT Dept."
+  ou:
+    - netbox
+    # - ou_2
+  #   - ou_3
+  san:
+    dns:
+      - netbox.kloud.lan
+      - netbox
+    ip:
+      - 10.61.0.91
+  keyUsage:
+    # - "TLS Web Client Authentication"
+    # - "TLS Web Server Authentication"
+    - nonRepudiation
+    - digitalSignature
+    - keyEncipherment
+    - keyAgreement
+    - dataEncipherment
+  extendedKeyUsage:
+    - clientAuth
+    - serverAuth
+  basicConstraints:
+    - CA:FALSE
+  subjectKeyIdentifier:
+    - hash
+  # Enable local mode to automatically include 'localhost', 127.0.0.1, and ::1 in the SAN
+  san_local: true
+  output:
+    # Can Zip all the files
+    zip: false

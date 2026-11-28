@@ -1,0 +1,261 @@
+---
+# =============================================================================
+# OPTIONAL lab: containerlab topology mirroring the pilot (2 spines, 6 leaves,
+# 3 MLAG pairs, 3 test servers). Management IPs match inventory.yml.
+#
+# Run on a Linux host (or VM) with Docker + containerlab, NOT inside the AVD
+# dev container. Needs roughly 4 GB RAM per cEOS node (~32 GB total).
+#
+#   docker import cEOS64-lab-<ver>.tar.xz ceosimage:<ver>     # from arista.com software downloads
+#   containerlab deploy -t clab/topology.clab.yml             # deploy the lab
+#   containerlab destroy -t clab/topology.clab.yml --cleanup  # destroy the lab
+#   containerlab validate -t clab/topology.clab.yml          # validate topology file
+# =============================================================================
+name: avd-netbox-pilot
+prefix: ""
+
+mgmt:
+  network: avd-mgmt
+  ipv4-subnet: 172.31.255.0/24      # gateway 172.31.255.1 = mgmt_gateway in group_vars/DC1
+
+topology:
+  kinds:
+    arista_ceos:
+      image: ceosimage:4.36.3M
+      config:
+        vars:
+          # Initial DNS, NTP for TerminAttr
+          dns_server: "192.168.13.10"
+          ntp_server: "0.north-america.pool.ntp.org"
+          mgmt_vrf: "MGMT"
+      startup-config: templates/ceos-cfg.j2
+      exec:
+        - bash -c "sleep 20 && FastCli -p 15 -c 'security pki key generate ecdsa prime256v1 eAPI.key'"
+        - >-
+          bash -c "sleep 20 && FastCli -p 15 -c 'security pki certificate generate self-signed eAPI.crt
+          key eAPI.key generate ecdsa prime256v1 validity 30000 parameters common-name eAPI'"
+    linux:
+      image: alpine-host
+
+  nodes:
+    #############################################################
+    ###################### Data Center 1 ########################
+    #############################################################
+    ###################
+    # DC1 Spines      #
+    ###################
+    dc1-spine1:
+      kind: arista_ceos
+      binds:
+        - init-configs/dc1-spine1/ceos-config:/mnt/flash/ceos-config
+      mgmt-ipv4: 172.31.255.11
+      labels:
+        mgmt_ipv4_gateway: 172.31.255.1
+      ports:
+        - 22011:22
+        - 22111:443
+
+    dc1-spine2:
+      kind: arista_ceos
+      binds:
+        - init-configs/dc1-spine2/ceos-config:/mnt/flash/ceos-config
+      mgmt-ipv4: 172.31.255.12
+      labels:
+        mgmt_ipv4_gateway: 172.31.255.1
+      ports:
+        - 22012:22
+        - 22112:443
+    ##################
+    # DC1 Pod1 Leafs #
+    ##################
+    dc1-leaf1a:
+      kind: arista_ceos
+      binds:
+        - init-configs/dc1-leaf1a/ceos-config:/mnt/flash/ceos-config
+      mgmt-ipv4: 172.31.255.21
+      labels:
+        mgmt_ipv4_gateway: 172.31.255.1
+      ports:
+        - 22013:22
+        - 22113:443
+
+    dc1-leaf1b:
+      kind: arista_ceos
+      binds:
+        - init-configs/dc1-leaf1b/ceos-config:/mnt/flash/ceos-config
+      mgmt-ipv4: 172.31.255.22
+      labels:
+        mgmt_ipv4_gateway: 172.31.255.1
+      ports:
+        - 22014:22
+        - 22114:443
+
+    ##################
+    # DC1 Pod2 Leafs #
+    ##################
+    dc1-leaf2a:
+      kind: arista_ceos
+      binds:
+        - init-configs/dc1-leaf2a/ceos-config:/mnt/flash/ceos-config
+      mgmt-ipv4: 172.31.255.23
+      labels:
+        mgmt_ipv4_gateway: 172.31.255.1
+      ports:
+        - 22015:22
+        - 22115:443
+
+    dc1-leaf2b:
+      kind: arista_ceos
+      binds:
+        - init-configs/dc1-leaf2b/ceos-config:/mnt/flash/ceos-config
+      mgmt-ipv4: 172.31.255.24
+      labels:
+        mgmt_ipv4_gateway: 172.31.255.1
+      ports:
+        - 22016:22
+        - 22116:443
+
+    ##################
+    # DC1 Pod3 Leafs #
+    ##################
+    dc1-leaf3a:
+      kind: arista_ceos
+      binds:
+        - init-configs/dc1-leaf3a/ceos-config:/mnt/flash/ceos-config
+      mgmt-ipv4: 172.31.255.25
+      labels:
+        mgmt_ipv4_gateway: 172.31.255.1
+      ports:
+        - 22017:22
+        - 22117:443
+
+    dc1-leaf3b:
+      kind: arista_ceos
+      binds:
+        - init-configs/dc1-leaf3b/ceos-config:/mnt/flash/ceos-config
+      mgmt-ipv4: 172.31.255.26
+      labels:
+        mgmt_ipv4_gateway: 172.31.255.1
+      ports:
+        - 22018:22
+        - 22118:443
+
+    ###################
+    # DC1 Linux Hosts #
+    ###################
+    # Test endpoints. server1/server2: LACP bond to an MLAG pair, VLAN 110 + 120.
+    # server3: single access port in VLAN 110 on leaf3a.
+    server1:
+      kind: linux
+      mgmt-ipv4: 172.31.255.71
+      binds:
+        # mount the custom script inside the container
+        - ./set-deterministic-macs.sh:/usr/local/bin/set-deterministic-macs.sh
+      # exec:
+      #   # Set MAC address on interface
+      #   - /bin/sh -c "ip link set dev eth1 address 02:00:00:01:01:11"
+      #   # Set hostname and configure lldpd to use the Interface Name for Port ID
+      #   - /bin/sh -c "echo $(hostname | tr '[:upper:]' '[:lower:]') | tee /etc/hostname && hostname -F /etc/hostname"
+      #   - /bin/sh -c "lldpcli configure system hostname ."
+      #   - /bin/sh -c "lldpcli configure lldp portidsubtype ifname"
+      #   - ip link add bond0 type bond mode 802.3ad
+      #   - ip link set eth1 down
+      #   - ip link set eth2 down
+      #   - ip link set eth1 master bond0
+      #   - ip link set eth2 master bond0
+      #   - ip link set bond0 up
+      #   - ip link add link bond0 name bond0.110 type vlan id 110
+      #   - ip addr add 10.10.110.11/24 dev bond0.110
+      #   - ip link set bond0.110 up
+      #   - ip link add link bond0 name bond0.120 type vlan id 120
+      #   - ip addr add 10.10.120.11/24 dev bond0.120
+      #   - ip link set bond0.120 up
+      env:
+        TMODE: NONE
+        mgmt_ipv4_gateway: 172.31.255.1
+        # Interfaces on Linux that will be part of the LACP
+        TINTF: "eth1,eth2"
+      ports:
+        - 22051:22
+
+    server2:
+      kind: linux
+      mgmt-ipv4: 172.31.255.72
+      binds:
+        # mount the custom script inside the container
+        - ./set-deterministic-macs.sh:/usr/local/bin/set-deterministic-macs.sh
+      # exec:
+      #   # Set MAC address on interface
+      #   - /bin/sh -c "ip link set dev eth1 address 02:00:00:01:01:11"
+      #   # Set hostname and configure lldpd to use the Interface Name for Port ID
+      #   - /bin/sh -c "echo $(hostname | tr '[:upper:]' '[:lower:]') | tee /etc/hostname && hostname -F /etc/hostname"
+      #   - /bin/sh -c "lldpcli configure system hostname ."
+      #   - /bin/sh -c "lldpcli configure lldp portidsubtype ifname"
+      #   - ip link add bond0 type bond mode 802.3ad
+      #   - ip link set eth1 down
+      #   - ip link set eth2 down
+      #   - ip link set eth1 master bond0
+      #   - ip link set eth2 master bond0
+      #   - ip link set bond0 up
+      #   - ip link add link bond0 name bond0.110 type vlan id 110
+      #   - ip addr add 10.10.110.12/24 dev bond0.110
+      #   - ip link set bond0.110 up
+      #   - ip link add link bond0 name bond0.120 type vlan id 120
+      #   - ip addr add 10.10.120.12/24 dev bond0.120
+      #   - ip link set bond0.120 up
+      env:
+        TMODE: NONE
+        mgmt_ipv4_gateway: 172.31.255.1
+        # Interfaces on Linux that will be part of the LACP
+        TINTF: "eth1,eth2"
+      ports:
+        - 22052:22
+
+    server3:
+      kind: linux
+      mgmt-ipv4: 172.31.255.73
+      binds:
+        # mount the custom script inside the container
+        - ./set-deterministic-macs.sh:/usr/local/bin/set-deterministic-macs.sh
+      env:
+        TMODE: NONE
+        mgmt_ipv4_gateway: 172.31.255.1
+        # Interfaces on Linux that will be part of the LACP
+        # TINTF: "eth1,eth2"
+      exec:
+        - ip addr add 10.10.110.13/24 dev eth1
+        - ip link set eth1 up
+      ports:
+        - 22053:22
+
+  links:
+    #############################################################
+    ###################### Data Center 1 ########################
+    #############################################################
+    # Spine1 Ethernet1-6 -> leaf Ethernet1 (leaf id order)
+    - endpoints: ["dc1-spine1:eth1", "dc1-leaf1a:eth1"]
+    - endpoints: ["dc1-spine1:eth2", "dc1-leaf1b:eth1"]
+    - endpoints: ["dc1-spine1:eth3", "dc1-leaf2a:eth1"]
+    - endpoints: ["dc1-spine1:eth4", "dc1-leaf2b:eth1"]
+    - endpoints: ["dc1-spine1:eth5", "dc1-leaf3a:eth1"]
+    - endpoints: ["dc1-spine1:eth6", "dc1-leaf3b:eth1"]
+    # Spine2 Ethernet1-6 -> leaf Ethernet2
+    - endpoints: ["dc1-spine2:eth1", "dc1-leaf1a:eth2"]
+    - endpoints: ["dc1-spine2:eth2", "dc1-leaf1b:eth2"]
+    - endpoints: ["dc1-spine2:eth3", "dc1-leaf2a:eth2"]
+    - endpoints: ["dc1-spine2:eth4", "dc1-leaf2b:eth2"]
+    - endpoints: ["dc1-spine2:eth5", "dc1-leaf3a:eth2"]
+    - endpoints: ["dc1-spine2:eth6", "dc1-leaf3b:eth2"]
+    # MLAG peer-links (Ethernet3-4)
+    - endpoints: ["dc1-leaf1a:eth3", "dc1-leaf1b:eth3"]
+    - endpoints: ["dc1-leaf1a:eth4", "dc1-leaf1b:eth4"]
+    - endpoints: ["dc1-leaf2a:eth3", "dc1-leaf2b:eth3"]
+    - endpoints: ["dc1-leaf2a:eth4", "dc1-leaf2b:eth4"]
+    - endpoints: ["dc1-leaf3a:eth3", "dc1-leaf3b:eth3"]
+    - endpoints: ["dc1-leaf3a:eth4", "dc1-leaf3b:eth4"]
+    # Servers (Ethernet5)
+    - endpoints: ["server1:eth1", "dc1-leaf1a:eth5"]
+    - endpoints: ["server1:eth2", "dc1-leaf1b:eth5"]
+    - endpoints: ["server2:eth1", "dc1-leaf2a:eth5"]
+    - endpoints: ["server2:eth2", "dc1-leaf2b:eth5"]
+    - endpoints: ["server3:eth1", "dc1-leaf3a:eth5"]

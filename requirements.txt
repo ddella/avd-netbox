@@ -1,0 +1,5 @@
+# Python packages NOT already in the AVD universal image.
+# pyavd 6.5.0, anta and ansible-core are pre-installed in the image. Do not reinstall them here.
+# pip install -r requirements.txt
+pynetbox>=7.6,<8     # phase 2: scripts/netbox_export.py
+pytz>=2024.1

@@ -1,0 +1,33 @@
+---
+exclude_paths:
+  - .venv/
+  - .ansible/
+  - .gitlab-ci.yml
+  - .gitlab/
+  - .cache
+  - "**/inventory/intended"
+  - "**/inventory/digital_twin/intended"
+  - "**/inventory/digital_twin/documentation"
+  - EVPN-symmetric-IRB-with-Global-vars-single-repository/Site1/intended
+  - EVPN-symmetric-IRB-with-Global-vars-single-repository/Site2/intended
+
+mock_roles:
+  - arista.avd.eos_designs
+  - arista.avd.eos_cli_config_gen
+  - arista.avd.cvp_configlet_upload
+  - arista.avd.eos_config_deploy_cvp
+  - arista.cvp.dhcp_configuration
+  - arista.avd.eos_validate_state
+  - arista.avd.cv_deploy
+  - arista.avd.eos_config_deploy_eapi
+  - arista.avd.anta_runner
+
+mock_modules:
+  - arista.avd.cv_workflow
+  - arista.eos.eos_config
+  - arista.eos.eos_command
+
+skip_list:
+  - yaml[line-length]
+  - yaml[brackets]
+  - var-naming[no-role-prefix]

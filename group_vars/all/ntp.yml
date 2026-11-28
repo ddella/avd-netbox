@@ -1,0 +1,38 @@
+---
+#####################################################################
+################################ NTP ################################
+#####################################################################
+# https://avd.arista.com/6.5/ansible_collections/arista/avd/roles/eos_designs/docs/data-models.html#time-configuration
+ntp_vrf_name: ""
+
+ntp_settings:
+  # server_vrf: "use_default_mgmt_method_vrf"
+  server_vrf: "{{ ntp_vrf_name }}"
+  set_first_ntp_server_as_preferred: true
+  servers:
+    - name: 0.north-america.pool.ntp.org
+    # key: 1
+    - name: 1.north-america.pool.ntp.org
+    # key: 2
+  # configure NTP authentication for production
+  authenticate: false
+  # authentication_keys:
+  #   - cleartext_key: "{{ vault.ntp.key1 | default(lookup('ansible.builtin.env', 'NTP_KEY1'), true) }}"
+  #     id: 1
+  #     key_type: 7
+  #     hash_algorithm: sha1
+  #   - cleartext_key: "{{ vault.ntp.key2 | default(lookup('ansible.builtin.env', 'NTP_KEY2'), true) }}"
+  #     id: 2
+  #     key_type: 7
+  #     hash_algorithm: sha1
+  # trusted_keys: 1,2
+
+#####################################################################
+############################# Timezone ##############################
+#####################################################################
+# https://avd.arista.com/6.5/ansible_collections/arista/avd/roles/eos_designs/docs/data-models.html#time-configuration
+# Clock timezone like "CET" or "US/Pacific".
+timezone: "US/Pacific"
+
+ntp_settings_profiles:
+  - profile: common_ntp_profile

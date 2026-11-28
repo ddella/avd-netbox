@@ -1,0 +1,58 @@
+---
+#####################################################################
+############################ Dot1x ##################################
+#####################################################################
+
+# dot1x_settings:
+#   enabled: true
+#   authentication:
+#     radius_groups:
+#       - RADIUS_SERVER
+#   accounting:
+#     enabled: true
+#     mode: "start-stop"
+#     radius_groups:
+#       - RADIUS_SERVER
+
+#   radius_av_pairs:
+#     service_type: true
+
+#   # Allow BPDU packets from unauthenticated hosts/mac to be used for loop detection.
+#   bypass_bpdu: true
+#   # Allow LLDP packets to be processed even if the port is not authorized.
+#   bypass_lldp: true
+
+#   dynamic_authorization:
+#     # Enable RADIUS CoA (Change of Authorization) requests to be received to allow a RADIUS
+#     # server to adjust an active client session.
+#     enabled: true
+
+#  # Allows EOS to send authenticated host attributes (DHCP options/LLDP TLVs) to the RADIUS server
+#  device_profiling:
+#    enabled: true
+#    # DHCP options profiling.
+#    # Enables profiling via DHCP Discover/Request packets.
+#    # Limitations:
+#    #   - IPv4 only. IPv6 address assignments via DHCPv6 or SLAAC are not supported.
+#    #   - Not supported on VTEP devices.
+#    #   - Not supported with IP Locking features.
+#    dhcp:
+#      enabled: true
+#      hostname:
+#        enabled: true
+#      # DHCP Option 55 (Parameter Request List).
+#      parameter_request_list:
+#        enabled: true
+#      # DHCP Option 60 (Vendor Class ID).
+#      vendor_class_id:
+#        enabled: true
+#    # LLDP TLVs profiling.
+#    lldp:
+#      # Enable all LLDP profiling options collectively.
+#      enabled: true
+#      # LLDP system name (LLDP TLV 5).
+#      system_name:
+#        enabled: true
+#      # LLDP system description (LLDP TLV 6).
+#      system_description:
+#        enabled: true

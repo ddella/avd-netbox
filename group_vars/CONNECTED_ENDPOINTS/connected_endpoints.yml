@@ -1,0 +1,42 @@
+---
+# =============================================================================
+# Servers / endpoints connected to the leafs.
+# Phase 2 target: generated from NetBox cables (leaf port -> server interface)
+# and interface mode/VLANs. Until then, edit here.
+# In the lab, these ports connect to Linux hosts (clab/topology.clab.yml).
+# =============================================================================
+servers:
+  - name: server1
+    adapters:
+      - endpoint_ports: [eth1, eth2]
+        switch_ports: [Ethernet5, Ethernet5]
+        switches: [dc1-leaf1a, dc1-leaf1b]
+        vlans: 110,120,210,220
+        native_vlan: 4092
+        mode: trunk
+        spanning_tree_portfast: edge
+        port_channel:
+          endpoint_port_channel: bond0
+          mode: active
+
+  - name: server2
+    adapters:
+      - endpoint_ports: [eth1, eth2]
+        switch_ports: [Ethernet5, Ethernet5]
+        switches: [dc1-leaf2a, dc1-leaf2b]
+        vlans: 110,120,210,220
+        native_vlan: 4092
+        mode: trunk
+        spanning_tree_portfast: edge
+        port_channel:
+          endpoint_port_channel: bond0
+          mode: active
+
+  - name: server3
+    adapters:
+      - endpoint_ports: [eth1]
+        switch_ports: [Ethernet5]
+        switches: [dc1-leaf3a]
+        vlans: 110
+        mode: access
+        spanning_tree_portfast: edge

@@ -1,0 +1,206 @@
+---
+#####################################################################
+############################# AAA settings ##########################
+#####################################################################
+# https://avd.arista.com/6.5/ansible_collections/arista/avd/roles/eos_designs/docs/data-models.html#aaa
+
+# Local users. Hashes live in the vault. The user Ansible logs in with MUST be
+# defined here, otherwise the first deploy locks Ansible out.
+aaa_settings:
+  local_users:
+    - name: admin
+      disabled: false
+      privilege: 15
+      role: network-admin
+      cleartext_password: "{{ vault.users.admin.password | default(lookup('ansible.builtin.env', 'ADMIN_PASSWORD'), true) }}"
+    - name: operations
+      disabled: false
+      privilege: 0
+      role: network-operator
+      cleartext_password: >-
+        {{ vault.users.operator.password | default(lookup('ansible.builtin.env',
+        'OPERATOR_PASSWORD'), true) }}
+    - name: cvpadmin
+      disabled: false
+      privilege: 15
+      role: network-admin
+      cleartext_password: "{{ vault.users.cvpadmin.password | default(lookup('ansible.builtin.env', 'CVP_PASSWORD'), true) }}"
+    - name: daniel
+      privilege: 15
+      role: network-admin
+      no_password: true
+      ssh_key: >-
+        ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB2uNguN96aaR7WE/PJSPk8QmC7g8RvkGLmgmUzpss54
+        daniel@evpn.kloud.lan
+      secondary_ssh_key: >-
+        ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINgpKYrcwH0toFh/DmeedaxXZzzp1Qe8Hvgp0wWl74S6
+        daniel.dellanoce@arista.com
+
+  enable_password:
+    cleartext_password: "{{ vault.enable.password | default(lookup('ansible.builtin.env', 'ENABLE_PASSWORD'), true) }}"
+
+aaa_settings_profiles:
+  - profile: common_aaa
+    authentication:
+      login:
+        default: local
+        console: local
+      enable:
+        default: local
+      policies:
+        on_failure_log: true
+        on_success_log: true
+        lockout:
+          failure: 5
+          duration: 300
+    authorization:
+      policy:
+        local_default_role: default
+      exec:
+        default: local
+      config_commands: true
+      serial_console: true
+      commands:
+        all_default: local
+    accounting:
+      exec:
+        default:
+          type: start-stop
+          methods:
+            - method: "logging"
+        console:
+          type: start-stop
+          methods:
+            - method: "logging"
+      commands:
+        default:
+          - commands: all
+            type: start-stop
+            methods:
+              - method: "logging"
+        console:
+          - commands: all
+            type: start-stop
+            methods:
+              - method: "logging"
+      system:
+        default:
+          type: start-stop
+          methods:
+            - method: "logging"
+
+  - profile: tacacs_profile
+    parent_profile: common_aaa
+    tacacs:
+      servers:
+        - host: 1.1.1.1
+          groups:
+            - "TACACS_SERVER"
+          vrf: use_default_mgmt_method_vrf
+          cleartext_key: "{{ vault.tacacs.server1.key | default(lookup('ansible.builtin.env', 'TACACS_SERVER1'), true) }}"
+        - host: 2.2.2.2
+          groups:
+            - "TACACS_SERVER"
+          vrf: use_default_mgmt_method_vrf
+          cleartext_key: "{{ vault.tacacs.server2.key | default(lookup('ansible.builtin.env', 'TACACS_SERVER2'), true) }}"
+      policy:
+        ignore_unknown_mandatory_attribute: true
+    authentication:
+      login:
+        default: group TACACS_SERVER local
+        console: group TACACS_SERVER local
+      enable:
+        default: group TACACS_SERVER local
+    authorization:
+      exec:
+        default: group TACACS_SERVER local
+      commands:
+        all_default: group TACACS_SERVER local
+    accounting:
+      exec:
+        default:
+          type: start-stop
+          methods:
+            - method: "group"
+              group: TACACS_SERVER
+        console:
+          type: start-stop
+          methods:
+            - method: "group"
+              group: TACACS_SERVER
+      commands:
+        default:
+          - commands: all
+            type: start-stop
+            methods:
+              - method: "group"
+                group: TACACS_SERVER
+        console:
+          - commands: all
+            type: start-stop
+            methods:
+              - method: "group"
+                group: TACACS_SERVER
+      system:
+        default:
+          type: start-stop
+          methods:
+            - method: "group"
+              group: TACACS_SERVER
+
+  - profile: radius_profile
+    parent_profile: common_aaa
+    radius:
+      servers:
+        - host: 3.3.3.3
+          groups:
+            - "RADIUS_SERVER"
+          vrf: use_default_mgmt_method_vrf
+          cleartext_key: "{{ vault.radius.server1.key | default(lookup('ansible.builtin.env', 'RADIUS_SERVER1'), true) }}"
+        - host: 4.4.4.4
+          groups:
+            - "RADIUS_SERVER"
+          vrf: use_default_mgmt_method_vrf
+          cleartext_key: "{{ vault.radius.server2.key | default(lookup('ansible.builtin.env', 'RADIUS_SERVER2'), true) }}"
+    authentication:
+      login:
+        default: group RADIUS_SERVER local
+        console: group RADIUS_SERVER local
+      enable:
+        default: group RADIUS_SERVER local
+    authorization:
+      exec:
+        default: group RADIUS_SERVER local
+      commands:
+        all_default: group RADIUS_SERVER local
+    accounting:
+      exec:
+        default:
+          type: start-stop
+          methods:
+            - method: "group"
+              group: RADIUS_SERVER
+        console:
+          type: start-stop
+          methods:
+            - method: "group"
+              group: RADIUS_SERVER
+      commands:
+        default:
+          - commands: all
+            type: start-stop
+            methods:
+              - method: "group"
+                group: RADIUS_SERVER
+        console:
+          - commands: all
+            type: start-stop
+            methods:
+              - method: "group"
+                group: RADIUS_SERVER
+      system:
+        default:
+          type: start-stop
+          methods:
+            - method: "group"
+              group: RADIUS_SERVER

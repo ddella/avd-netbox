@@ -1,0 +1,37 @@
+---
+#####################################################################
+#################### CLOUDVISION SETTINGS ###########################
+#####################################################################
+# https://avd.arista.com/6.5/ansible_collections/arista/avd/roles/eos_designs/docs/data-models.html#cloudvision-settings
+cv_vrf_name: "use_mgmt_interface_vrf"
+cv_source_interface: ""
+
+cv_settings:
+  cvaas:
+    enabled: true
+    clusters:
+      - name: cvaas
+        # 'staging' -> apiserver.cv-staging.corp.arista.io (matches the onboarding script from CloudVision).
+        # 'auto' -> apiserver.arista.io (production). See pyavd/_cv/constants.py for all regions.
+        region: staging
+        vrf: "{{ cv_vrf_name }}"
+        source_interface: "{{ cv_source_interface }}"
+  terminattr:
+    ingestexclude: "/Sysdb/cell/1/agent,/Sysdb/cell/2/agent"
+    disable_aaa: true   # adds -disableaaa to the TerminAttr exec line
+  set_source_interfaces: false
+
+# --- Optional: CloudVision (deploy-cvp.yml). Leave commented for the eAPI path. ---
+# cv_settings:
+#   cvaas:
+#     enabled: true
+#     clusters:
+#       - name: cvaas
+#         server: apiserver.arista.io
+#   # or on-prem:
+#   # onprem_clusters:
+#   #   - name: primary
+#   #     servers:
+#   #       - name: 192.0.2.10
+#   terminattr:
+#     disable_aaa: true

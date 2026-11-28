@@ -1,0 +1,13 @@
+---
+#####################################################################
+############################ Miscellaneous ##########################
+#####################################################################
+
+load_interval:
+  default: 5
+
+custom_structured_configuration_switchport_default:
+  mode: routed
+
+custom_structured_configuration_terminal:
+  length: 60

@@ -1,0 +1,7 @@
+---
+# Ansible collections NOT already shipped in the AVD universal image.
+# arista.avd 6.5.0 (and its dependencies arista.eos / ansible.netcommon) are pre-installed in the image.
+# ansible-galaxy collection install -r requirements.yml
+collections:
+  - name: netbox.netbox
+    version: ">=3.24.0,<4.0.0"   # phase 2: nb_inventory plugin

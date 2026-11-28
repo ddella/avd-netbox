@@ -1,0 +1,24 @@
+---
+# PHASE 2 companion to nb_inventory.yml.
+# NetBox gives us hosts grouped by device role (device_roles_<role slug>).
+# This file maps those groups into the group tree AVD expects, so the same
+# group_vars work in phase 1 (static) and phase 2 (NetBox).
+# Ansible merges groups with the same name across inventory sources.
+all:
+  children:
+    FABRIC:
+      children:
+        DC1:
+          children:
+            SPINES:
+              children:
+                device_roles_spine:
+            LEAFS:
+              children:
+                device_roles_leaf:
+    NETWORK_SERVICES:
+      children:
+        LEAFS:
+    CONNECTED_ENDPOINTS:
+      children:
+        LEAFS:

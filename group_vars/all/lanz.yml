@@ -1,0 +1,12 @@
+---
+#####################################################################
+################################# LANZ ##############################
+#####################################################################
+
+# queue_monitor_length:
+#   enabled: true
+#   # Depends on platform settings support
+#   notifying: true
+
+# queue_monitor_streaming:
+#   enable: true
