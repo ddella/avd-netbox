@@ -2,9 +2,12 @@
 # How Ansible (eos_config_deploy_eapi) and ANTA (anta_runner) reach the switches: eAPI over HTTPS.
 ansible_connection: ansible.netcommon.httpapi
 ansible_network_os: arista.eos.eos
-# Credentials come from the vault file (group_vars/FABRIC/vault.yml).
+# Credentials come from the shared vault (global_vars/avd-netbox-vault-enc.yml).
+# ⚠️ ansible_password MUST be the password AVD configures for that user (aaa_settings.local_users in
+# group_vars/all/aaa.yml). Otherwise the first deploy changes it on the switch, and Ansible is
+# rejected with "HTTP Error 401" in the middle of the deploy. One source: vault.users.<user>.password.
 ansible_user: "{{ vault_ansible_user }}"
-ansible_password: "{{ vault_ansible_password }}"
+ansible_password: "{{ vault.users[ansible_user].password }}"
 ansible_become: true
 ansible_become_method: enable
 ansible_httpapi_use_ssl: true

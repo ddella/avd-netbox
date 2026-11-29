@@ -19,3 +19,8 @@ management_eapi:
       enabled: true
       # IPv4 access-list name.
       ipv4_acl: EAPI-ACL
+
+# Serve eAPI with eAPI.crt instead of the default ARISTA_DEFAULT_SELF_SIGNED_PROFILE.
+# The profile is defined in management-security.yml.
+custom_structured_configuration_management_api_http:
+  https_ssl_profile: eAPI

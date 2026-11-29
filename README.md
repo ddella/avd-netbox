@@ -17,7 +17,7 @@ The inputs were checked with `pyavd 6.5.0`: no schema errors or deprecation warn
 | `netbox.netbox` collection | `>=3.24,<4.0` (phase 2) | `requirements.yml` |
 | `pynetbox` | `>=7.6,<8` (phase 2) | `requirements.txt` |
 | `pytz` | any (phase 2, needed by `nb_inventory`) | `requirements.txt` |
-| cEOS-lab | `ceos:4.34.2F` **placeholder** | `clab/topology.clab.yml` |
+| cEOS-lab | `ceos:4.36.3M` **placeholder** | `clab/topology.clab.yml` |
 | NetBox | 4.x (plan assumption A4) | your instance |
 
 To upgrade AVD later, change only the image tag (for example `python3.12-avd-v6.6.0`), rebuild the container, and run `build.yml` to review the config diff.
@@ -102,7 +102,7 @@ ansible-inventory --graph                   # FABRIC ➜ DC1 ➜ SPINES / LEAFS,
 On the lab host (not inside the dev container):
 
 ```bash
-docker import cEOS64-lab-4.34.2F.tar.xz ceos:4.34.2F    # use the EOS version chosen for the pilot
+docker import cEOS64-lab-4.36.3M.tar.xz ceos:4.36.3M    # use the EOS version chosen for the pilot
 # edit clab/topology.clab.yml if your image tag differs
 sudo containerlab deploy -t clab/topology.clab.yml
 ```

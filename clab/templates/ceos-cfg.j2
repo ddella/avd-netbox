@@ -11,7 +11,7 @@ aaa authorization exec default local
 vrf instance MGMT
 !
 interface Management0
-  description OOB_MANAGEMENT
+  description oob-management
   vrf MGMT
 {{ if .MgmtIPv4Address }}   ip address {{ .MgmtIPv4Address }}/{{ .MgmtIPv4PrefixLength }}{{end}}
   exit

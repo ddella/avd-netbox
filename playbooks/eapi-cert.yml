@@ -1,0 +1,231 @@
+---
+# eAPI certificate signed by your internal CA (CSR workflow). Private keys never move:
+#   - each switch keeps its eAPI.key (created at boot, clab/topology.clab.yml),
+#   - your CA key stays on your PKI.
+#
+# 1. Create one CSR per switch from its existing eAPI.key  ->  pki/csr/<host>.csr
+#      ansible-playbook playbooks/eapi-cert.yml                     # same as --tags csr
+#      ansible-playbook playbooks/eapi-cert.yml --limit dc1-leaf1a
+#
+# 2. Sign each CSR with your intermediate CA (on your PKI)    ->  pki/signed/<host>.crt
+#    Keep the SAN from the CSR. Example with OpenSSL 3:
+#      openssl x509 -req -in pki/csr/dc1-leaf1a.csr -CA pki/int-ca.crt -CAkey pki/int-ca.key \
+#        -CAcreateserial -copy_extensions copy -days 397 -sha256 -out pki/signed/dc1-leaf1a.crt
+#
+# 3. Check and import the signed certificates (replaces eAPI.crt, same name)
+#      ansible-playbook playbooks/eapi-cert.yml --tags import
+#
+# The SSL profile 'eAPI' (group_vars/all/management-security.yml) already points to eAPI.crt / eAPI.key,
+# so nothing changes in AVD. Deploy that profile first, otherwise eAPI still serves Arista's default cert.
+#
+# ⚠️ containerlab: 'destroy --cleanup' wipes the flash. New lab = new eAPI.key = run steps 1-3 again.
+#    The import refuses a certificate that does not match the switch's current key.
+
+- name: eAPI certificate signed by the internal CA
+  hosts: "{{ target_hosts | default('FABRIC') }}"
+  connection: local
+  gather_facts: false
+
+  vars:
+    repo_dir: "{{ playbook_dir }}/.."
+    csr_dir: "{{ repo_dir }}/pki/csr"
+    signed_dir: "{{ repo_dir }}/pki/signed"
+    csr_file: "{{ csr_dir }}/{{ inventory_hostname }}.csr"
+    signed_file: "{{ signed_dir }}/{{ inventory_hostname }}.crt"
+    # Your CA chain (public certificates only), used to check the signed certs and the served cert
+    root_ca_file: "{{ repo_dir }}/certs/root-ca.crt"
+    int_ca_file: "{{ repo_dir }}/certs/int-ca.crt"
+    # Names on the switch: must match the SSL profile 'eAPI'
+    eapi_key_name: eAPI.key
+    eapi_cert_name: eAPI.crt
+    chain_cert_name: int-ca.crt     # intermediate CA, for 'chain certificate' in the SSL profile
+    cert_domain: kloud.lan          # SAN gets <host> and <host>.<domain>, plus the management IP
+    eapi_url: "https://{{ ansible_host }}/command-api"
+    eapi_validate_certs: false      # the switch cert is what we are replacing
+    csr_command: >-
+      security pki certificate generate signing-request key {{ eapi_key_name }} digest sha256
+      parameters common-name {{ inventory_hostname }}
+      subject-alternative-name ip {{ ansible_host }} dns {{ inventory_hostname }} {{ inventory_hostname }}.{{ cert_domain }}
+
+  tasks:
+    - name: ✅ Check that the switch address and credentials are defined
+      tags: [csr, import]
+      ansible.builtin.assert:
+        that:
+          - ansible_host | default('', true) | length > 0
+          - ansible_user | default('', true) | length > 0
+          - ansible_password | default('', true) | length > 0
+        fail_msg: "ansible_host / ansible_user / ansible_password missing for {{ inventory_hostname }}"
+        quiet: true
+
+    ###########################################################################
+    # Step 1: CSR (default)
+    ###########################################################################
+    - name: 📁 Create the pki/csr and pki/signed directories
+      tags: [csr]
+      run_once: true
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: ["{{ csr_dir }}", "{{ signed_dir }}"]
+
+    - name: 📝 Generate the CSR on the switch from its eAPI.key
+      tags: [csr, import]   # also used by 'import' to check that the signed cert matches the current key
+      ansible.builtin.uri:
+        url: "{{ eapi_url }}"
+        method: POST
+        url_username: "{{ ansible_user }}"
+        url_password: "{{ ansible_password }}"
+        force_basic_auth: true
+        validate_certs: "{{ eapi_validate_certs }}"
+        timeout: 30
+        status_code: 200
+        body_format: json
+        body:
+          jsonrpc: "2.0"
+          method: "runCmds"
+          id: "eapi-cert-csr"
+          params:
+            version: 1
+            format: text
+            stopOnError: true
+            cmds: ["enable", "{{ csr_command }}"]
+      register: csr_reply
+
+    - name: 🔧 Extract the CSR
+      tags: [csr, import]
+      ansible.builtin.set_fact:
+        switch_csr: >-
+          {{ csr_reply.json.result[1].output | default('')
+             | regex_search('-----BEGIN CERTIFICATE REQUEST-----[\s\S]+?-----END CERTIFICATE REQUEST-----')
+             | default('', true) }}
+
+    - name: ✅ Check that the switch returned a CSR
+      tags: [csr, import]
+      ansible.builtin.assert:
+        that: switch_csr | length > 0
+        fail_msg: >-
+          No CSR from {{ inventory_hostname }}.
+          eAPI: {{ csr_reply.json.error.message | default(csr_reply.json.result[1].output | default('no output')) }}.
+          Does {{ eapi_key_name }} exist? (show management security ssl key {{ eapi_key_name }})
+        quiet: true
+
+    - name: 💾 Save the CSR to pki/csr/<host>.csr
+      tags: [csr]
+      ansible.builtin.copy:
+        content: "{{ switch_csr }}\n"
+        dest: "{{ csr_file }}"
+        mode: "0644"
+
+    - name: 📋 Next step
+      tags: [csr]
+      run_once: true
+      ansible.builtin.debug:
+        msg:
+          - "CSRs written to pki/csr/ (CN=<host>, SAN: management IP, <host>, <host>.{{ cert_domain }})"
+          - "Sign each one with your intermediate CA, keep the SAN, save as pki/signed/<host>.crt"
+          - "Then: ansible-playbook playbooks/eapi-cert.yml --tags import"
+
+    ###########################################################################
+    # Step 3: import (only with --tags import)
+    ###########################################################################
+    - name: 🔎 Look for the signed certificate
+      tags: [import, never]
+      ansible.builtin.stat:
+        path: "{{ signed_file }}"
+      register: signed_stat
+
+    - name: ⏭️ Skip switches without a signed certificate
+      tags: [import, never]
+      when: not signed_stat.stat.exists
+      block:
+        - name: ⏭️ No pki/signed/<host>.crt for this switch
+          ansible.builtin.debug:
+            msg: "Skipping {{ inventory_hostname }}: {{ signed_file }} not found"
+
+        - name: ⏭️ End this host
+          ansible.builtin.meta: end_host
+
+    - name: 🔐 Check the signed certificate (expiry, SAN, chain, key match)
+      tags: [import, never]
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: |
+          set -o pipefail
+          crt='{{ signed_file }}'
+          openssl x509 -in "$crt" -noout -checkend 0 >/dev/null \
+            || { echo "expired or not valid yet"; exit 1; }
+          openssl x509 -in "$crt" -noout -ext subjectAltName | tr ',' '\n' | sed 's/^ *//' \
+            | grep -qxF 'IP Address:{{ ansible_host }}' \
+            || { echo "SAN does not contain IP {{ ansible_host }} (Ansible connects by IP)"; exit 1; }
+          openssl verify -CAfile '{{ root_ca_file }}' -untrusted '{{ int_ca_file }}' "$crt" >/dev/null \
+            || { echo "not signed by your CA chain ({{ int_ca_file | basename }} -> {{ root_ca_file | basename }})"; exit 1; }
+          [ "$(openssl x509 -in "$crt" -noout -pubkey)" = "$(openssl req -noout -pubkey <<< "$SWITCH_CSR")" ] \
+            || { echo "does not match the switch's current {{ eapi_key_name }} (lab redeployed? run the csr step again)"; exit 1; }
+          echo "OK: $(openssl x509 -in "$crt" -noout -subject -enddate | tr '\n' ' ')"
+      environment:
+        SWITCH_CSR: "{{ switch_csr }}"
+      register: cert_check
+      changed_when: false
+      failed_when: false
+
+    - name: ❌ Stop if the signed certificate is not usable
+      tags: [import, never]
+      ansible.builtin.fail:
+        msg: "{{ signed_file | basename }}: {{ cert_check.stdout | default(cert_check.stderr, true) }}"
+      when: cert_check.rc != 0
+
+    - name: 📥 Import the signed certificate and the intermediate CA
+      tags: [import, never]
+      ansible.builtin.uri:
+        url: "{{ eapi_url }}"
+        method: POST
+        url_username: "{{ ansible_user }}"
+        url_password: "{{ ansible_password }}"
+        force_basic_auth: true
+        validate_certs: "{{ eapi_validate_certs }}"
+        timeout: 30
+        status_code: 200
+        body_format: json
+        body:
+          jsonrpc: "2.0"
+          method: "runCmds"
+          id: "eapi-cert-import"
+          params:
+            version: 1
+            format: json
+            stopOnError: true
+            cmds:
+              - "enable"
+              - cmd: "copy terminal: certificate:{{ chain_cert_name }}"
+                input: "{{ lookup('ansible.builtin.file', int_ca_file) }}\n"
+              - cmd: "copy terminal: certificate:{{ eapi_cert_name }}"
+                input: "{{ lookup('ansible.builtin.file', signed_file) }}\n"
+      register: import_reply
+      failed_when: import_reply.json.error is defined or import_reply.status != 200
+
+    - name: 🔎 Check the certificate eAPI now serves
+      tags: [import, never]
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: |
+          bundle=$(mktemp); cat '{{ root_ca_file }}' '{{ int_ca_file }}' > "$bundle"
+          out=$(echo | timeout 10 openssl s_client -connect '{{ ansible_host }}:443' -CAfile "$bundle" \
+                -verify_ip '{{ ansible_host }}' 2>/dev/null)
+          rm -f "$bundle"
+          echo "subject: $(openssl x509 -noout -subject <<< "$out" 2>/dev/null)"
+          echo "$out" | grep -m1 'Verify return code'
+      register: served_cert
+      changed_when: false
+      failed_when: false
+
+    - name: "🕵️ Result"
+      tags: [import, never]
+      ansible.builtin.debug:
+        msg:
+          - "Imported {{ eapi_cert_name }} on {{ inventory_hostname }}: {{ cert_check.stdout }}"
+          - "Served by eAPI -> {{ served_cert.stdout_lines | join(' | ') }}"
+          - >-
+            {{ 'OK: eAPI serves the CA-signed certificate.' if 'return code: 0 (ok)' in served_cert.stdout
+               else 'eAPI does not serve it yet: deploy the SSL profile eAPI (make deploy), then run --tags import again to re-check.' }}

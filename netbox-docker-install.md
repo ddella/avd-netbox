@@ -291,6 +291,10 @@ Use a dedicated service account, not your admin login.
 2. **Admin → Permissions → Add** an object permission, for example `avd-read`:
    - Actions: **view** only.
    - Object types: `dcim | *`, `ipam | *`, `extras | tag`, `tenancy | tenant` (add more as the exporter grows).
+   - Also add `virtualization | cluster` and `virtualization | virtual machine`. The Ansible inventory plugin
+     (`netbox.netbox.nb_inventory`) always reads clusters and virtual machines, even when the fabric has none.
+     Without them, `make build` still works but prints
+     `Permission denied: .../api/virtualization/virtual-machines/...` and `.../api/virtualization/clusters/...`.
    - Assign it to user `svc-avd`.
 3. Log in as `svc-avd` (or, as admin, use **Admin → API Tokens → Add** for that user) and create a token:
    - Version **v2** (v1 tokens are deprecated since NetBox 4.6 and go away in 5.0).
@@ -298,18 +302,19 @@ Use a dedicated service account, not your admin login.
    - Optional: set an expiry and restrict *Allowed IPs* to the AVD jump host.
 4. **Copy the token now.** v2 tokens are shown once. The full value looks like `nbt_<key>.<token>`.
 
-```text
-Bearer nbt_DEvFwVYHPWTo.Y61Q03ER75OcvJjNdgUqQHesPIKO79VxqrzidwbG
-```
 
 Test it:
 
 ```bash
 export NETBOX_API=https://netbox.kloud.lan
 export NETBOX_TOKEN='nbt_XXXXXXXXXXXX.YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY'
-# svc
+# ⚠️ LAB ONLY: real tokens, shown so you can see what a v2 token looks like (nbt_<key>.<token>).
+# Pick ONE export. The last one run wins.
+#   svc-avd → USE THIS ONE for AVD / Ansible (make build, ansible-inventory). Read-only service account (step 10).
+#   daniel  → personal token, for manual tests only. scripts/netbox_seed.py needs a write-enabled token.
+# svc-avd
 export NETBOX_TOKEN='nbt_DEvFwVYHPWTo.Y61Q03ER75OcvJjNdgUqQHesPIKO79VxqrzidwbG'
-# admin
+# daniel
 export NETBOX_TOKEN='nbt_FCioOM9myQzR.Fl1YYUGojEixMRJVwEbPEY8m4eu8SteSQUeW4UNK'
 curl -sS -H "Authorization: Bearer $NETBOX_TOKEN" -H "Accept: application/json" \
   "$NETBOX_API/api/status/" | python3 -m json.tool | head
@@ -471,6 +476,7 @@ Check expiry any time: `openssl x509 -enddate -noout -in /opt/netbox/tls/netbox.
 | nginx: `key values mismatch` | Key and cert don't belong together | Compare hashes as in step 4.2. |
 | Ansible: `CERTIFICATE_VERIFY_FAILED` | Dev container doesn't trust your root | Set `ca_path` in `nb_inventory.yml` and `REQUESTS_CA_BUNDLE` (step 11). Don't set `validate_certs: false` as a "fix". |
 | API returns 403 with a v2 token that works in curl | Client sent `Token ...` instead of `Bearer ...` | Use the dict `token:` form in `nb_inventory.yml`; use a current pynetbox. |
+| Ansible: `Permission denied: .../api/virtualization/virtual-machines/...` or `.../clusters/...` | The token's user can't view clusters or virtual machines; `nb_inventory` always reads them | Add `virtualization \| cluster` and `virtualization \| virtual machine` (view) to the `avd-read` permission (step 10). |
 | All v2 tokens stopped working | `API_TOKEN_PEPPER_1` changed or lost | Restore the original pepper from your vault. If it is gone, issue new tokens. |
 | Webhooks / Git data sources to internal HTTPS fail | NetBox container doesn't trust your CA | Check the `ca-bundle.pem` mount and the `REQUESTS_CA_BUNDLE`/`SSL_CERT_FILE` env in the override. |
 | Background jobs (scripts, sync) never run | `netbox-worker` down | `docker compose logs netbox-worker`. |
@@ -492,6 +498,6 @@ docker compose exec netbox env | grep -E 'CA_BUNDLE|SSL_CERT'
 - [ ] `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` set to the real name
 - [ ] Cert, key, chain in `tls/`; `fullchain.pem` and `ca-bundle.pem` built; key/cert hashes match
 - [ ] `docker compose up -d`; all services healthy; `https://` loads with no warning
-- [ ] Superuser created; `svc-avd` user with view-only permission and a v2 read-only token
+- [ ] Superuser created; `svc-avd` user with view-only permission (including virtualization clusters and virtual machines) and a v2 read-only token
 - [ ] AVD dev container trusts the root CA; `nb_inventory.yml` uses `ca_path` and the `Bearer` token dict
 - [ ] Nightly backup running and copied off-host; one restore tested

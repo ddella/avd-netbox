@@ -29,11 +29,21 @@ topology:
           ntp_server: "0.north-america.pool.ntp.org"
           mgmt_vrf: "MGMT"
       startup-config: templates/ceos-cfg.j2
+      # eAPI key + self-signed certificate. No fixed sleep: with 8 nodes booting at once, PKI can take
+      # longer than 20 s ("% PKI not ready"). Each step retries every 5 s for up to 5 min, and is
+      # skipped if its file already exists. The commands run in order, so the cert waits for the key.
       exec:
-        - bash -c "sleep 20 && FastCli -p 15 -c 'security pki key generate ecdsa prime256v1 eAPI.key'"
         - >-
-          bash -c "sleep 20 && FastCli -p 15 -c 'security pki certificate generate self-signed eAPI.crt
-          key eAPI.key generate ecdsa prime256v1 validity 30000 parameters common-name eAPI'"
+          bash -c "test -f /persist/secure/ssl/keys/eAPI.key && exit 0;
+          for i in $(seq 1 60); do
+          FastCli -p 15 -c 'security pki key generate ecdsa prime256v1 eAPI.key' && exit 0; sleep 5;
+          done; echo 'eAPI.key: PKI not ready after 5 min'; exit 1"
+        - >-
+          bash -c "test -f /persist/secure/ssl/certs/eAPI.crt && exit 0;
+          for i in $(seq 1 60); do
+          FastCli -p 15 -c 'security pki certificate generate self-signed eAPI.crt
+          key eAPI.key generate ecdsa prime256v1 validity 30000 parameters common-name eAPI' && exit 0; sleep 5;
+          done; echo 'eAPI.crt: PKI not ready after 5 min'; exit 1"
     linux:
       image: alpine-host
 

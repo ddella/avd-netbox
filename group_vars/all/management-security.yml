@@ -6,12 +6,29 @@
 custom_structured_configuration_management_security:
   # entropy_sources:
   # hardware: true
+  # SSL profile for eAPI (used by management_api_http.https_ssl_profile in eapi.yml).
+  # eAPI.key / eAPI.crt are created ON each switch at boot: self-signed, CN=eAPI
+  # (exec commands in clab/topology.clab.yml). No CA key is involved.
+  # For CA-signed certs later: generate a CSR on the switch, sign it with your CA, import the cert
+  # under the same name. Nothing changes here.
+  ssl_profiles:
+    - name: eAPI
+      tls_versions: "1.2 1.3"
+      certificate:
+        file: eAPI.crt
+        key: eAPI.key
+      # Uncomment ONLY after 'playbooks/eapi-cert.yml --tags import' ran on ALL switches: it imports
+      # int-ca.crt. eAPI then sends leaf + intermediate, so clients that trust only your root CA can verify.
+      # A fresh containerlab has no int-ca.crt: comment it again, or the profile has a missing chain cert.
+      # chain_certificate:
+      #   certificates:
+      #     - int-ca.crt
   password:
     policies:
       - name: local_password_hardening
         minimum:
           digits: 2
-          length: 10
+          length: 8
           lower: 2
           special: 1
           upper: 1
