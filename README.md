@@ -428,15 +428,6 @@ Checklist of what changes from lab to hardware:
 - [ ] Pair 3 border role (external routing) once open question Q3 is answered.
 - [ ] Deploy in a window with console access: `deploy-check` on all, `deploy --limit` one spine, validate, then the rest.
 
-Encrypting the vault:
-
-```bash
-openssl rand -base64 32 > .vault_pass            # git-ignored; share through your password manager
-ansible-vault encrypt group_vars/FABRIC/vault.yml --vault-password-file .vault_pass
-# then uncomment 'vault_password_file = .vault_pass' in ansible.cfg
-ansible-vault edit group_vars/FABRIC/vault.yml   # to change values later
-```
-
 ### Optional: deploy through CloudVision
 
 If CloudVision is available (plan assumption A3), uncomment `cv_settings` in `fabric_variables.yml`, put a service-account token in `vault_cv_token`, set `cv_server` in `deploy-cvp.yml`, and run `ansible-playbook deploy-cvp.yml`. As configured, it submits the workspace and creates a change control **without running it**, so the change is reviewed and approved in CloudVision.

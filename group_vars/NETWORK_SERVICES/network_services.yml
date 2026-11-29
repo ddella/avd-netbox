@@ -11,11 +11,11 @@ tenants:
           - id: 110
             name: SERVERS
             enabled: true
-            ip_address_virtual: 10.1.110.1/24
+            ip_address_virtual: 10.10.110.1/24
           - id: 120
             name: MGMT_HOSTS
             enabled: true
-            ip_address_virtual: 10.1.120.1/24
+            ip_address_virtual: 10.10.120.1/24
     l2vlans:
       - id: 300
         name: L2_ONLY

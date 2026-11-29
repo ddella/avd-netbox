@@ -153,9 +153,9 @@ topology:
     ###################
     # DC1 Linux Hosts #
     ###################
-    # Test endpoints. server1/server2: LACP bond to an MLAG pair, VLAN 110 + 120.
-    # server3: single access port in VLAN 110 on leaf3a.
-    server1:
+    # Test endpoints. dc1-host1/dc1-host2: LACP bond to an MLAG pair, VLAN 110 + 120.
+    # dc1-host3: single access port in VLAN 110 on leaf3a.
+    dc1-host1:
       kind: linux
       mgmt-ipv4: 172.31.255.71
       binds:
@@ -181,14 +181,14 @@ topology:
       #   - ip addr add 10.10.120.11/24 dev bond0.120
       #   - ip link set bond0.120 up
       env:
-        TMODE: NONE
+        TMODE: lacp
         mgmt_ipv4_gateway: 172.31.255.1
         # Interfaces on Linux that will be part of the LACP
         TINTF: "eth1,eth2"
       ports:
         - 22051:22
 
-    server2:
+    dc1-host2:
       kind: linux
       mgmt-ipv4: 172.31.255.72
       binds:
@@ -214,14 +214,14 @@ topology:
       #   - ip addr add 10.10.120.12/24 dev bond0.120
       #   - ip link set bond0.120 up
       env:
-        TMODE: NONE
+        TMODE: lacp
         mgmt_ipv4_gateway: 172.31.255.1
         # Interfaces on Linux that will be part of the LACP
         TINTF: "eth1,eth2"
       ports:
         - 22052:22
 
-    server3:
+    dc1-host3:
       kind: linux
       mgmt-ipv4: 172.31.255.73
       binds:
@@ -232,9 +232,9 @@ topology:
         mgmt_ipv4_gateway: 172.31.255.1
         # Interfaces on Linux that will be part of the LACP
         # TINTF: "eth1,eth2"
-      exec:
-        - ip addr add 10.10.110.13/24 dev eth1
-        - ip link set eth1 up
+      # exec:
+      #   - ip addr add 10.10.110.13/24 dev eth1
+      #   - ip link set eth1 up
       ports:
         - 22053:22
 
@@ -263,9 +263,9 @@ topology:
     - endpoints: ["dc1-leaf2a:eth4", "dc1-leaf2b:eth4"]
     - endpoints: ["dc1-leaf3a:eth3", "dc1-leaf3b:eth3"]
     - endpoints: ["dc1-leaf3a:eth4", "dc1-leaf3b:eth4"]
-    # Servers (Ethernet5)
-    - endpoints: ["server1:eth1", "dc1-leaf1a:eth5"]
-    - endpoints: ["server1:eth2", "dc1-leaf1b:eth5"]
-    - endpoints: ["server2:eth1", "dc1-leaf2a:eth5"]
-    - endpoints: ["server2:eth2", "dc1-leaf2b:eth5"]
-    - endpoints: ["server3:eth1", "dc1-leaf3a:eth5"]
+    # dc1-hosts (Ethernet5)
+    - endpoints: ["dc1-host1:eth1", "dc1-leaf1a:eth5"]
+    - endpoints: ["dc1-host1:eth2", "dc1-leaf1b:eth5"]
+    - endpoints: ["dc1-host2:eth1", "dc1-leaf2a:eth5"]
+    - endpoints: ["dc1-host2:eth2", "dc1-leaf2b:eth5"]
+    - endpoints: ["dc1-host3:eth1", "dc1-leaf3a:eth5"]

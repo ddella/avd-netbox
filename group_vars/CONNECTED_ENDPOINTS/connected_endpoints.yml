@@ -37,6 +37,7 @@ servers:
       - endpoint_ports: [eth1]
         switch_ports: [Ethernet5]
         switches: [dc1-leaf3a]
-        vlans: 110
-        mode: access
+        vlans: 110,120
+        native_vlan: 4092
+        mode: trunk
         spanning_tree_portfast: edge

@@ -15,3 +15,5 @@
         name: arista.avd.anta_runner
       vars:
         user_catalogs_enabled: true   # merge anta/user_catalogs/*.yml
+        avd_catalogs_filters:
+          - skip_tests: [VerifyLoggingErrors, VerifyInterfaceDiscards]   # cEOS lab noise

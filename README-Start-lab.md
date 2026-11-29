@@ -115,12 +115,26 @@ On the lab host:
 
 ```bash
 make lab-up        # = sudo containerlab deploy -t clab/topology.clab.yml
-sudo containerlab inspect -t clab/topology.clab.yml
+containerlab inspect -t clab/topology.clab.yml
 ```
+
+> ‼️IMPORTANT‼️ I need to start the lab outside the Dev Container with: `containerlab deploy -t clab/topology.clab.yml`
 
 ✅ All 8 nodes are `running`, each with its management IP.
 
 At boot, each switch creates its own `eAPI.key` and a self-signed `eAPI.crt`. The script retries for up to 5 minutes while the switch's PKI starts. A `not ready after 5 min` message means the switch is still booting: run `make lab-up` again.
+
+
+### Configure Linux servers
+
+Assigns IP addresses and hostname to Linux servers
+
+```bash
+# Sets hostname for LLDP daemon
+clab/host_l3_config/set-hostname-dc1.sh
+# Sets layer 3 Ethernet interfaces
+clab/host_l3_config/l3_build_dc1.sh
+```
 
 ---
 
@@ -137,11 +151,14 @@ This generates `intended/configs/<host>.cfg` and the documentation in `documenta
 ## 7. Onboard the switches to CloudVision
 
 ```bash
-make onboard-cv
-# One group or one switch:
-#   ansible-playbook playbooks/onboard-cv.yml -e "target_hosts=DC1"
-#   ansible-playbook playbooks/onboard-cv.yml --limit dc1-leaf1a
+ansible-playbook playbooks/onboard-cv.yml -e "target_hosts=DC1" -e ansible_password=admin
+# One switch:
+#   ansible-playbook playbooks/onboard-cv.yml --limit dc1-leaf1a -e ansible_password=admin
 ```
+
+> **Why `-e ansible_password=admin`?** A freshly started lab still has the initial login `admin` / `admin`. Ansible normally logs in with the password from the vault (`vault.users.admin.password`), and the switches only get that password after the first push in step 8. So until then, override it for the run with `-e ansible_password=admin`. Extra vars (`-e`) take precedence over the vault value.
+>
+> Don't use it after step 8: the switches then use the vault password, so run the command without `-e ansible_password=...` (or `make onboard-cv`, which can't pass `-e`).
 
 For each switch, the playbook:
 
@@ -153,10 +170,13 @@ For each switch, the playbook:
 
 | Error | Fix |
 |-------|-----|
+| `HTTP Error 401` | Wrong password for the switch's current state: `-e ansible_password=admin` on a new lab, nothing after step 8. |
 | Token expired | Generate a new onboarding token in CloudVision and update the vault. |
 | VRF not found | Check `mgmt_interface_settings.vrf` in `group_vars/all/mgmt.yml` (case-sensitive: `MGMT`). |
 
 ### Accept the switches in CloudVision
+
+> Tags them with `ddn_switches`.  
 
 1. Go to **Provision ➜ Studios ➜ Inventory and Topology ➜ Network Updates ➜ Accept All Updates**.
 2. **Submit** the workspace. This doesn't create a change control.
@@ -185,9 +205,9 @@ This builds the configs again and creates a CloudVision workspace with them.
 <summary>Alternative: push directly over eAPI, without CloudVision</summary>
 
 ```bash
-make deploy-check                  # dry run: shows the diff, changes nothing
-make deploy                        # asks for confirmation, then config replace + save
-make deploy LIMIT=dc1-leaf1a       # one switch
+make deploy-check             # dry run: shows the diff, changes nothing
+make deploy                   # asks for confirmation, then config replace + save
+make deploy LIMIT=dc1-leaf1a  # one switch
 ```
 
 Ansible logs in with the password AVD configures for its user (`vault.users.<user>.password`). If the two differ, the first deploy changes the password and fails halfway with `HTTP Error 401`. The running config is then not saved.
@@ -251,15 +271,15 @@ Before you start, check that all 8 switches are listed as streaming under **Devi
 
 ### 3. Destroy the fabric
 
-On the lab host:
+On the lab host, destroy the Containerlab switches:
 
 ```bash
-make lab-down      # = sudo containerlab destroy -t clab/topology.clab.yml --cleanup
+make lab-down      # = containerlab destroy -t clab/topology.clab.yml --cleanup
 ```
 
 `--cleanup` wipes the switch flash, including configs, eAPI keys and the CloudVision enrollment.
 
-✅ `sudo containerlab inspect -t clab/topology.clab.yml` lists no running nodes.
+✅ `containerlab inspect -t clab/topology.clab.yml` lists no running nodes.
 
 ### Next start
 
