@@ -12,7 +12,7 @@ The inputs were checked with `pyavd 6.5.0`: no schema errors or deprecation warn
 | Component | Version | Where it is pinned |
 |---|---|---|
 | AVD (`arista.avd` collection + `pyavd`) | **6.5.0** | `.devcontainer/devcontainer.json` image tag |
-| Dev container image | `ghcr.io/aristanetworks/avd/universal:python3.12-avd-v6.5.0` | official Arista "universal" image |
+| Dev container image | `registry.gitlab.com/ddella/avd-containers/acme-avd6.5.0-python3.14` | official Arista "universal" image |
 | ansible-core | supplied by the image (AVD 6.5 supports 2.16 to 2.21) | image |
 | `netbox.netbox` collection | `>=3.24,<4.0` (phase 2) | `requirements.yml` |
 | `pynetbox` | `>=7.6,<8` (phase 2) | `requirements.txt` |
@@ -20,7 +20,7 @@ The inputs were checked with `pyavd 6.5.0`: no schema errors or deprecation warn
 | cEOS-lab | `ceos:4.36.3M` **placeholder** | `clab/topology.clab.yml` |
 | NetBox | 4.x (plan assumption A4) | your instance |
 
-To upgrade AVD later, change only the image tag (for example `python3.12-avd-v6.6.0`), rebuild the container, and run `build.yml` to review the config diff.
+To upgrade AVD later, change only the image tag (for example `python3.14-avd-v6.6.0`), rebuild the container, and run `build.yml` to review the config diff.
 
 > **AVD 6.x changes to know:** the `eos_validate_state` role was **removed** in AVD 6. Its replacement is `arista.avd.anta_runner` (used in `validate.yml`). Arista also labels the dev container images "early preview": they are fine for a PoC, so pin the tag and do not use `latest`.
 
@@ -28,37 +28,65 @@ To upgrade AVD later, change only the image tag (for example `python3.12-avd-v6.
 
 ```
 .
-├── .devcontainer/devcontainer.json   # AVD 6.5 universal image + NetBox env passthrough
-├── ansible.cfg
+├── .devcontainer/                    # AVD 6.5 dev container (devcontainer.json, setup and cert scripts)
+├── ansible.cfg                       # inventory = NetBox (nb_inventory.yml), global_vars vault plugin
+├── Makefile                           # make help: build / deploy-check / deploy / cv-deploy / validate ...
 ├── requirements.yml / requirements.txt  # extras not in the image (netbox.netbox, pynetbox, pytz)
-├── Makefile                          # make build / deploy-check / deploy / validate ...
-├── inventory.yml                     # PHASE 1: static inventory (8 switches)
-├── nb_inventory.yml                  # PHASE 2: NetBox dynamic inventory (not active)
-├── inventory_groups.yml              # PHASE 2: maps NetBox roles -> AVD groups
+├── nb_inventory.yml                  # NetBox dynamic inventory (active, see ansible.cfg)
+├── inventory_groups.yml              # maps NetBox roles -> AVD groups (FABRIC, DC1, SPINES, LEAFS ...)
+├── inventory.yml                     # static fallback inventory (8 switches, clab IPs)
+├── README.md                         # this file
+├── README-Start_lab.md               # pilot runbook: start, onboard to CloudVision, deploy, stop
+├── README-Netbox-Install.md          # NetBox (netbox-docker) install, tokens and permissions
 ├── group_vars/
+│   ├── all/                          # one file per feature: aaa, cloudvision, eapi, mgmt, ntp,
+│   │                                 #   management-security (SSL profile eAPI), snmp, logging ...
 │   ├── FABRIC/
-│   │   ├── fabric_variables.yml      # fabric-wide AVD settings (users, BGP, interfaces, NTP/DNS)
-│   │   ├── fabric_ansible_connectivity.yml  # eAPI connection settings
-│   │   └── vault.yml                 # SECRETS placeholder -> encrypt with ansible-vault
-│   ├── DC1/dc1.yml                   # site settings (mgmt gateway, eAPI)
-│   ├── SPINES/spines.yml             # spine node definitions (ids, ASN, loopback pool)
-│   ├── LEAFS/leafs.yml               # leaf node_groups = MLAG pairs, pools, ASNs
-│   ├── NETWORK_SERVICES/network_services.yml   # tenants, VRFs, VLANs (later from NetBox)
+│   │   ├── fabric_variables.yml      # fabric-wide AVD settings
+│   │   ├── fabric_ansible_connectivity.yml  # eAPI connection (password = AVD-configured user)
+│   │   └── fabric_device_global_tags.yml    # CloudVision tags
+│   ├── DC1/dc1.yml                   # site settings (mgmt gateway)
+│   ├── SPINES/                       # spine node definitions + CloudVision tags (all/)
+│   ├── LEAFS/                        # leaf node_groups = MLAG pairs + CloudVision tags (all/)
+│   ├── NETWORK_SERVICES/network_services.yml        # tenants, VRFs, VLANs (later from NetBox)
 │   └── CONNECTED_ENDPOINTS/connected_endpoints.yml  # servers (later from NetBox cables)
-├── host_vars/                        # empty; avoid per-host vars (plan goal G1)
-├── build.yml                         # eos_designs + eos_cli_config_gen
-├── deploy.yml                        # eos_config_deploy_eapi (with pre/post backups)
-├── deploy-cvp.yml                    # optional: cv_deploy via CloudVision
-├── validate.yml                      # anta_runner (ANTA state validation)
+├── host_vars/                        # empty on purpose: avoid per-host vars (plan goal G1)
+├── global_vars/                      # vaults encrypted with age (shared + personal), not in git
+├── common_tasks/load_vaults.yml      # loads and merges the shared and personal vaults
+├── custom_templates/cv_tags/         # custom CloudVision tag template
+├── playbooks/
+│   ├── build.yml                     # eos_designs + eos_cli_config_gen -> intended/, documentation/
+│   ├── deploy.yml                    # eos_config_deploy_eapi (config replace, pre/post backups)
+│   ├── onboard-cv.yml                # onboard switches to CVaaS (token + TerminAttr -disableaaa)
+│   ├── cv-deploy.yml                 # cv_deploy: push configs to a CloudVision workspace
+│   ├── deploy-cvp.yml                # optional CloudVision deploy (workspace + change control, not executed)
+│   ├── verify_cvaas_auth.yml         # check the CloudVision service account token
+│   ├── validate.yml                  # anta_runner (ANTA state validation)
+│   ├── eapi-cert.yml                 # eAPI certificate CSR workflow (csr / --tags import)
+│   └── encrypt_*.yml                 # helpers: encrypt BGP / NTP / TACACS keys, sha512 passwords
+├── scripts/
+│   ├── netbox-env.sh                 # source it: exports NETBOX_API, prompts for NETBOX_TOKEN
+│   ├── netbox_seed.py                # seeds NetBox with the pilot devices
+│   ├── netbox_export.py              # PHASE 2 starter: NetBox -> network_services.yml
+│   ├── sign-csrs.sh                  # signs pki/csr/*.csr with the intermediate CA
+│   ├── README-Switch-CSR-workflow.md # eAPI certificate workflow, step by step
+│   └── vault_wrapper-client.sh       # age client for ansible-vault (vault_identity_list)
+├── certs/                            # internal root / intermediate CA, NetBox cert (public certs only)
+├── pki/                              # eAPI certificate workflow
+│   ├── csr/                          # CSRs from the switches (eapi-cert.yml)
+│   ├── signed/                       # signed certificates (sign-csrs.sh), not in git
+│   └── int-ca.crt / int-ca.key       # intermediate CA: the key never leaves this machine, not in git
 ├── anta/user_catalogs/               # extra ANTA tests merged into the AVD catalog
-├── certs/                            # PHASE 2: internal root CA / CA bundle (public certs only)
-├── scripts/netbox_export.py          # PHASE 2 starter: NetBox -> network_services.yml
-└── clab/                             # optional cEOS lab (containerlab)
-    ├── topology.clab.yml
-    └── init-configs/ceos-base.partial.cfg
+├── clab/                             # cEOS lab (containerlab)
+│   ├── topology.clab.yml             # 8 cEOS nodes; boot creates eAPI.key / eAPI.crt
+│   ├── templates/ceos-cfg.j2         # startup config template
+│   ├── init-configs/<host>/ceos-config  # per-node serial / system MAC
+│   └── set-deterministic-macs.sh
+├── Docs/                             # how-tos (repo, vault with age, ...)
+└── .secrets/                         # cleartext vault sources, not in git
 ```
 
-Generated at build/run time (not in the skeleton): `intended/` (structured configs + EOS configs), `documentation/` (fabric and device docs), `config_backup/`, `anta/reports/`.
+Generated at build/run time (not in git): `intended/` (structured configs + EOS configs), `documentation/` (fabric and device docs), `config_backup/`, `anta/avd_catalogs/`, `anta/reports/`.
 
 ## Defaults chosen for the open design points
 
@@ -87,7 +115,7 @@ code .
 # VS Code command palette -> "Dev Containers: Reopen in Container"
 ```
 
-The first start pulls `ghcr.io/aristanetworks/avd/universal:python3.12-avd-v6.5.0` and runs `postCreateCommand` (installs `netbox.netbox`, `pynetbox` and `pytz`). Check it:
+The first start pulls `registry.gitlab.com/ddella/avd-containers/acme-avd6.5.0-python3.14` and runs `postCreateCommand` (installs `netbox.netbox`, `pynetbox` and `pytz`). Check it:
 
 ```bash
 ansible-galaxy collection list arista.avd   # -> 6.5.0
@@ -121,7 +149,7 @@ Cabling matches the AVD defaults in `fabric_variables.yml`:
 ### Step 3. Build configs and documentation (offline)
 
 ```bash
-make build            # = ansible-playbook build.yml
+make build  # = ansible-playbook build.yml
 ```
 
 Review the outputs:
@@ -135,8 +163,8 @@ Run the build twice: `git status` should show no changes the second time (plan g
 ### Step 4. Deploy to the lab
 
 ```bash
-make deploy-check     # dry run with diff, nothing is pushed
-make deploy           # config replace over eAPI; running configs backed up to config_backup/
+make deploy-check # dry run with diff, nothing is pushed
+make deploy       # config replace over eAPI; running configs backed up to config_backup/
 ```
 
 To start with one switch: `ansible-playbook deploy.yml --check --diff --limit dc1-leaf1a`.
@@ -146,7 +174,7 @@ To start with one switch: `ansible-playbook deploy.yml --check --diff --limit dc
 ### Step 5. Validate
 
 ```bash
-make validate         # = ansible-playbook validate.yml (anta_runner)
+make validate # = ansible-playbook validate.yml (anta_runner)
 ```
 
 `anta_runner` builds a per-switch test catalog from the structured configs (interfaces, LLDP neighbors vs. intended cabling, MLAG, BGP underlay/EVPN sessions, loopback reachability, etc.) and adds `anta/user_catalogs/*.yml`. Reports go to `anta/reports/` (Markdown, CSV, JSON). The task fails if any test fails, which is the abort signal in the plan's rollback section.
@@ -154,9 +182,9 @@ make validate         # = ansible-playbook validate.yml (anta_runner)
 Data-plane check from the test servers (on the lab host):
 
 ```bash
-docker exec -it clab-avd-pilot-server1 ping -c3 10.10.110.12   # L2 over VXLAN, server2
-docker exec -it clab-avd-pilot-server1 ping -c3 10.10.110.13   # L2 to server3 on leaf3a
-docker exec -it clab-avd-pilot-server1 ping -c3 10.10.110.1    # anycast gateway
+docker exec -it clab-avd-pilot-server1 ping -c3 10.10.110.12  # L2 over VXLAN, server2
+docker exec -it clab-avd-pilot-server1 ping -c3 10.10.110.13  # L2 to server3 on leaf3a
+docker exec -it clab-avd-pilot-server1 ping -c3 10.10.110.1   # anycast gateway
 ```
 
 Then try the day-2 scenarios (plan phase 5) in the lab: add a VLAN in `network_services.yml`, build, check, deploy, validate.
@@ -297,7 +325,7 @@ export NETBOX_API=https://netbox.kloud.lan
 export NETBOX_TOKEN=<read-only v2 token, nbt_...>
 ```
 
-Put your internal root CA in `certs/root-ca.pem` and build `certs/ca-bundle.pem` (see `certs/README.md`) **before** opening the dev container. `nb_inventory.yml` reads the root through `ca_path`, and `scripts/netbox_export.py` uses `certs/ca-bundle.pem` automatically (or `REQUESTS_CA_BUNDLE` if you set it). NetBox 4.5+ v2 tokens are sent as `Bearer`; `nb_inventory.yml` is already set up for that. Server-side setup is in `netbox-docker-install.md`.
+Put your internal root CA in `certs/root-ca.pem` and build `certs/ca-bundle.pem` (see `certs/README.md`) **before** opening the dev container. `nb_inventory.yml` reads the root through `ca_path`, and `scripts/netbox_export.py` uses `certs/ca-bundle.pem` automatically (or `REQUESTS_CA_BUNDLE` if you set it). NetBox 4.5+ v2 tokens are sent as `Bearer`; `nb_inventory.yml` is already set up for that. Server-side setup is in `README-Netbox-Install.md`.
 
 In `ansible.cfg`, swap the `inventory =` lines:
 
