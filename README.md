@@ -7,6 +7,10 @@ It starts with static YAML (lab first), then moves the inventory and the network
 The group_vars follow Arista's `single-dc-l3ls` example for AVD 6.5.0, adapted to 8 switches.
 The inputs were checked with `pyavd 6.5.0`: no schema errors or deprecation warnings, and all 8 configs build.
 
+## Topology
+
+![DC1 lab topology: 2 spines, 3 MLAG leaf pairs and 3 hosts](L3L3-2PINES-3LEAFS-3HOSTS.svg)
+
 ## Pinned versions
 
 | Component | Version | Where it is pinned |

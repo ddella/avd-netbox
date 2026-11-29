@@ -114,7 +114,8 @@ If you get a `Permission denied` on virtualization clusters or VMs, the token is
 On the lab host:
 
 ```bash
-make lab-up        # = sudo containerlab deploy -t clab/topology.clab.yml
+# make lab-up        # = sudo containerlab deploy -t clab/topology.clab.yml
+containerlab deploy -t clab/topology.clab.yml
 containerlab inspect -t clab/topology.clab.yml
 ```
 
