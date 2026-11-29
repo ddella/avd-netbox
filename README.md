@@ -110,7 +110,7 @@ These are still under discussion. The skeleton works with the default in each ro
 ### Step 1. Open the dev container
 
 ```bash
-git init avd-pilot && cd avd-pilot      # copy this skeleton in, then commit it
+git init avd-netbox && cd avd-netbox      # copy this skeleton in, then commit it
 code .
 # VS Code command palette -> "Dev Containers: Reopen in Container"
 ```
@@ -182,9 +182,9 @@ make validate # = ansible-playbook validate.yml (anta_runner)
 Data-plane check from the test servers (on the lab host):
 
 ```bash
-docker exec -it clab-avd-pilot-server1 ping -c3 10.10.110.12  # L2 over VXLAN, server2
-docker exec -it clab-avd-pilot-server1 ping -c3 10.10.110.13  # L2 to server3 on leaf3a
-docker exec -it clab-avd-pilot-server1 ping -c3 10.10.110.1   # anycast gateway
+docker exec -it clab-avd-netbox-server1 ping -c3 10.10.110.12  # L2 over VXLAN, server2
+docker exec -it clab-avd-netbox-server1 ping -c3 10.10.110.13  # L2 to server3 on leaf3a
+docker exec -it clab-avd-netbox-server1 ping -c3 10.10.110.1   # anycast gateway
 ```
 
 Then try the day-2 scenarios (plan phase 5) in the lab: add a VLAN in `network_services.yml`, build, check, deploy, validate.
