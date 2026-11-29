@@ -140,6 +140,25 @@ Docs/*
 clab/clab-avd-netbox-pilot
 !scripts/vault_wrapper-client.sh
 
+### pki
+!pki/signed/dc1-leaf1a.crt
+!pki/signed/dc1-leaf1b.crt
+!pki/signed/dc1-leaf2a.crt
+!pki/signed/dc1-leaf2b.crt
+!pki/signed/dc1-leaf3a.crt
+!pki/signed/dc1-leaf3b.crt
+!pki/signed/dc1-spine1.crt
+!pki/signed/dc1-spine2.crt
+
+!pki/csr/dc1-leaf1a.csr
+!pki/csr/dc1-leaf1b.csr
+!pki/csr/dc1-leaf2a.csr
+!pki/csr/dc1-leaf2b.csr
+!pki/csr/dc1-leaf3a.csr
+!pki/csr/dc1-leaf3b.csr
+!pki/csr/dc1-spine1.csr
+!pki/csr/dc1-spine2.csr
+
 #----------------------------------
 # Personal .gitignore
 #----------------------------------
