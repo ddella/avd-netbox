@@ -244,11 +244,11 @@ After `make lab-down` and the next `make lab-up`, the switches have new keys, so
 
 ---
 
-## Stop the lab
+# ✋🏻🛑⛔️ Stop the lab
 
 To stop the lab, clean up CloudVision first, then destroy the fabric. If you skip the cleanup, the next start finds old devices and configlets in CloudVision.
 
-### 1. Decommission the switches in CloudVision
+## 1. Decommission the switches in CloudVision
 
 Before you start, check that all 8 switches are listed as streaming under **Devices ➜ Inventory**.
 
@@ -258,7 +258,7 @@ Before you start, check that all 8 switches are listed as streaming under **Devi
 
 ✅ After 2 to 5 minutes, the 8 switches are gone from **Devices ➜ Inventory**.
 
-### 2. Delete the AVD static configlets
+## 2. Delete the AVD static configlets
 
 `make cv-deploy` created one static configlet per switch, named `avd-6.5.0*`.
 
@@ -269,7 +269,7 @@ Before you start, check that all 8 switches are listed as streaming under **Devi
 
 ✅ No `avd-6.5.0*` configlets are left in the Configlet Library.
 
-### 3. Destroy the fabric
+## 3. Destroy the fabric
 
 On the lab host, destroy the Containerlab switches:
 
