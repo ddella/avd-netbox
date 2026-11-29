@@ -71,7 +71,7 @@ Standard naming conventions are:
 | Cleartext file | Encrypted file | Usage | Environment |
 | --- | --- | --- | --- |
 | avd-netbox-vault.yml | avd-netbox-vault-enc.yml | Switches secrets | Netbox Pilot |
-| avd-netbox-vault-token.yml | avd-netbox-vault-personal-enc.yml | User's CV token | Netbox Pilot |
+| avd-netbox-vault-personal.yml | avd-netbox-vault-personal-enc.yml | User's CV token | Netbox Pilot |
 
 ---
 
@@ -267,10 +267,10 @@ ansible-vault encrypt ${VAULT_FILE_CLEAR} --encrypt-vault-id ${VAULT_ID} --outpu
 
 ## 🔎 Step 7: Read the Ansible Vault
 
-Run the playbook `playbooks/verify_cvaas_auth.yml`. It will print some values included in both Ansible Vaults.
+Decrypt the vault and send the output to `stdout`.
 
 ```bash
-ansible-playbook -i localhost, -c local -e "user=DDN" playbooks/verify_cvaas_auth.yml
+ansible-vault decrypt ${VAULT_FILE_ENC} --output -
 ```
 
 * Because of the configuration, `vault_identity_list = avd-netbox@.secrets/vault_wrapper-client.sh, avd-netboxtoken@.secrets/vault_wrapper-client.sh`, the wrapper script is called with either `--vault-id avd-netbox` or `--vault-id avd-netboxtoken` depending on the first line of the encrypted vault.
@@ -289,24 +289,6 @@ ansible-playbook -i localhost, -c local -e "user=DDN" playbooks/verify_cvaas_aut
   elif [[ "$VAULT_ID" == "avd-netboxtoken" ]]; then
     base64 -d .secrets/.vault-secret-non-prod-personal.age | age -d -i "$IDENTITY_FILE"
   ```
-
-##
-
-### Decrypt vault
-
-Decrypt the Ansible vault and send the output to `stdout`
-
-```bash
-ansible-vault decrypt global_vars/avd-netbox-vault-enc.yml --output -
-```
-
-### Edit vault
-
-Edit the encrypted version of Ansible vault and re encrypt it after:
-
-```bash
-ansible-vault edit global_vars/avd-netbox-vault-enc.yml
-```
 
 ## 🔎 Step 8: Bogus Workspace
 
