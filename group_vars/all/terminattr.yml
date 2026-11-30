@@ -1,0 +1,25 @@
+---
+###################################
+############# TerminAttr ##########
+###################################
+# cv_settings:
+#   onprem_clusters:
+#     - name: on-prem
+#       servers:
+#         - name: 10.61.0.96
+
+#####################################################################
+########################### TerminAttr CVaaS ########################
+#####################################################################
+cv_settings:
+  cvaas:
+    enabled: true
+    clusters:
+      - name: cvaas
+        region: auto
+  terminattr:
+    disable_aaa: true
+  set_source_interfaces: true
+
+cv_settings_profiles:
+  - profile: common_cv_profile

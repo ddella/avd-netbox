@@ -20,6 +20,14 @@ logging_settings:
       ports:
         - 6085
   vrfs: "{{ logging_vrfs_list }}"
+  # Enable SYSLOG messages on transceiver
+  monitor_layer1:
+    # Enable monitor layer1.
+    enabled: true
+    logging_mac_fault: true
+    logging_transceiver:
+      # Some platforms support only the `logging transceiver` command. `enabled` key configures this command.
+      enabled: true
 
   # Console logging severity level.
   console: "debugging"

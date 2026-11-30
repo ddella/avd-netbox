@@ -1,0 +1,16 @@
+---
+###################################################################
+###################### EVPN hostflap detection ####################
+###################################################################
+# Adapt the value for your specific topology.
+
+evpn_hostflap_detection:
+  enabled: true
+  # Minimum number of MAC moves that indicate a MAC duplication issue.
+  threshold: 20
+
+  # Time (in seconds) to detect a MAC duplication issue.
+  window: 120
+
+  # Time (in seconds) to purge a MAC duplication issue.
+  expiry_timeout: 300
