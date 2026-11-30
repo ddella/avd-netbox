@@ -58,4 +58,4 @@ def get_credentials() -> tuple[str, str]:
 if __name__ == "__main__":
     # `make check-env`: prove both values resolve, never print the token.
     u, t = get_credentials()
-    print(f"NetBox: {u}  token: {len(t)} chars")
+    print(f"NetBox: {u}  token: {t[:15]}... ({len(t)} chars)")

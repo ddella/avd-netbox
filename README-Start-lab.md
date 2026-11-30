@@ -117,15 +117,13 @@ If you get a `Permission denied` on virtualization clusters or VMs, the token is
 
 ## 5. Start the fabric (containerlab)
 
-On the lab host:
+> ‼️IMPORTANT‼️  
+Start the lab. This must be executed on the lab host, outside the Dev Container:
 
 ```bash
-# make lab-up        # = sudo containerlab deploy -t clab/topology.clab.yml
 containerlab deploy -t clab/topology.clab.yml
 containerlab inspect -t clab/topology.clab.yml
 ```
-
-> ‼️IMPORTANT‼️ I need to start the lab outside the Dev Container with: `containerlab deploy -t clab/topology.clab.yml`
 
 ✅ All 8 nodes are `running`, each with its management IP.
 
@@ -134,7 +132,7 @@ At boot, each switch creates its own `eAPI.key` and a self-signed `eAPI.crt`. Th
 
 ### Configure Linux servers
 
-Assigns IP addresses and hostname to Linux servers
+I'm using Alpine Linux to mimic the 3 servers in the lab.
 
 ```bash
 # Sets hostname for LLDP daemon
