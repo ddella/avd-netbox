@@ -7,7 +7,7 @@
 ### GLOBAL DEFAULT: Management Gateway IP
 ### Set to NULL to prevent accidental routing to a default IP.
 ### This MUST be overridden in specific 'group_vars/all' (e.g., mgmt.yml).
-mgmt_gateway_ip: NULL
+mgmt_gateway_ip: 172.31.255.1
 mgmt_intf: NULL
 
 ### --- DO NOT MODIFY BELOW THIS LINE ---
