@@ -21,7 +21,12 @@ cv_settings:
     disable_aaa: true   # adds -disableaaa to the TerminAttr exec line
   set_source_interfaces: false
 
-# --- Optional: CloudVision (deploy-cvp.yml). Leave commented for the eAPI path. ---
+cv_settings_profiles:
+  - profile: common_cv_profile
+
+#####################################################################
+######################### OnPrem Cloud Vision #######################
+#####################################################################
 # cv_settings:
 #   cvaas:
 #     enabled: true
@@ -32,6 +37,6 @@ cv_settings:
 #   # onprem_clusters:
 #   #   - name: primary
 #   #     servers:
-#   #       - name: 192.0.2.10
+#   #       - name: 10.61.0.96
 #   terminattr:
 #     disable_aaa: true
