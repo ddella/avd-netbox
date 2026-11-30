@@ -16,7 +16,7 @@ help: ## Display help message
 	@grep -E '^[0-9a-zA-Z_%.-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
 
 # Shortcuts. Run inside the dev container (except lab-up / lab-down, run on the lab host).
-.PHONY: help check-env onboard-cv build deploy-check deploy validate inventory export-check lab-up lab-down
+.PHONY: help check-env vault-encrypt onboard-cv build deploy-check deploy validate inventory export-check lab-up lab-down
 
 # Optional: make deploy-check LIMIT=dc1-leaf1a
 LIMIT_ARG := $(if $(LIMIT),--limit $(LIMIT))
@@ -49,6 +49,11 @@ inventory: check-env  ## Show the inventory tree
 
 export-check:     ## Phase 2: preview NetBox -> network_services.yml
 	python scripts/netbox_export.py --site dc1 --check
+
+# make vault-encrypt                 -> both vaults (only the ones whose source changed)
+# make vault-encrypt VAULT=personal  -> one vault; FORCE=1 re-encrypts even if unchanged
+vault-encrypt:    ## Re-encrypt the vault(s) from .secrets/*.yml (VAULT=global|personal|all)
+	scripts/vault-encrypt.sh $(or $(VAULT),all) $(if $(FORCE),--force)
 
 lab-up:           ## On the lab host
 	sudo containerlab deploy -t clab/topology.clab.yml

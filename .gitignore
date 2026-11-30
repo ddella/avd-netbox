@@ -139,6 +139,7 @@ Docs/*
 !Docs/01_Ansible_Vault_Age.md
 clab/clab-avd-netbox-pilot
 !scripts/vault_wrapper-client.sh
+!scripts/vault-encrypt.sh
 
 ### pki
 !pki/signed/dc1-leaf1a.crt

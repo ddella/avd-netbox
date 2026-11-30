@@ -260,6 +260,19 @@ export VAULT_ID="avd-netbox"
 ansible-vault encrypt ${VAULT_FILE_CLEAR} --encrypt-vault-id ${VAULT_ID} --output ${VAULT_FILE_ENC}
 ```
 
+### Shortcut: `make vault-encrypt`
+
+After you edit a cleartext source in `.secrets/`, re-encrypt with the script instead of the commands above:
+
+```bash
+make vault-encrypt                  # both vaults; only the ones whose source changed are rewritten
+make vault-encrypt VAULT=global     # .secrets/avd-netbox-vault.yml          -> global_vars/avd-netbox-vault-enc.yml
+make vault-encrypt VAULT=personal   # .secrets/avd-netbox-vault-personal.yml -> global_vars/avd-netbox-vault-personal-enc.yml
+make vault-encrypt FORCE=1          # re-encrypt even if unchanged (e.g. after changing the vault password)
+```
+
+`scripts/vault-encrypt.sh` checks the source (valid YAML, no duplicate keys, a top-level `vault:` key), skips a vault whose content has not changed (encryption is salted, so a re-encrypt would otherwise show a diff for nothing), encrypts to a temp file, decrypts it back to compare with the source, and only then replaces the encrypted file.
+
 * The encrypted Ansible Vault must reside in the directory `<repo name>/global_vars` and is defined globally.
 * See the naming convention for the encrypted Ansible Vault.
 
