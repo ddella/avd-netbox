@@ -58,10 +58,16 @@ If a container is missing or exited, start the stack from the netbox-docker dire
 
 ## 2. Connect the dev container to NetBox
 
-These variables don't persist: set them again every time the dev container starts.
+Nothing to export: Ansible and the scripts read the NetBox URL from `api_endpoint` in `nb_inventory.yml` and the read-only token from the shared vault (`vault.netbox.netbox_token` in `global_vars/avd-netbox-vault-enc.yml`). Check that both resolve:
 
 ```bash
-# hostname of NetBox (Nginx proxy) + token for svc-avd
+make check-env      # prints the URL and the token length, never the token
+```
+
+The variables below are optional. If set, they **override** those values: `NETBOX_TOKEN` takes the place of the vault token (in `nb_inventory.yml` and in the scripts), and `NETBOX_API` takes the place of `api_endpoint` (in the scripts only). Use them to try another token, or to pass a write-enabled token to `scripts/netbox_seed.py`. They don't persist: set them again every time the dev container starts, and `unset NETBOX_TOKEN` to go back to the vault token.
+
+```bash
+# hostname of NetBox (Nginx proxy) + token for svc-avd (overrides the vault token)
 # ⚠️ LAB ONLY: real read-only token of the svc-avd service account, the one to use for AVD / Ansible.
 # A v2 token looks like nbt_<key>.<token>. See netbox-docker-install.md step 10.
 export NETBOX_API=https://netbox.kloud.lan
@@ -70,7 +76,7 @@ export NETBOX_TOKEN='nbt_DEvFwVYHPWTo.Y61Q03ER75OcvJjNdgUqQHesPIKO79VxqrzidwbG'
 
 To avoid putting the token in your shell history, run `source scripts/netbox-env.sh` instead. It prompts for the token.
 
-Check the connection:
+Check the connection with `curl` (this one needs the variables exported):
 
 ```bash
 curl -sS -H "Authorization: Bearer $NETBOX_TOKEN" -H "Accept: application/json" \
@@ -292,7 +298,8 @@ Begin again at step 5. Because the switches were decommissioned, you must onboar
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| `NETBOX_API not set` | Variables not exported in this shell | Step 2 |
+| `NetBox URL not found` / `NetBox token not found` | `api_endpoint` missing in `nb_inventory.yml`, or `netbox.netbox_token` missing in the shared vault | Step 2 |
+| `Cannot decrypt global_vars/avd-netbox-vault-enc.yml` | age key not found by `scripts/vault_wrapper-client.sh` | Set `AGE_PRIVATE_KEY` ([Docs/01_Ansible_Vault_Age.md](Docs/01_Ansible_Vault_Age.md)) |
 | `Permission denied` on `/virtualization/...` | Read-only token lacks view permissions | [netbox-docker-install.md](netbox-docker-install.md), step 10 |
 | `HTTP Error 401` during `make deploy` | `ansible_password` ≠ password configured by AVD | See [group_vars/FABRIC/fabric_ansible_connectivity.yml](group_vars/FABRIC/fabric_ansible_connectivity.yml) |
 | PKI `not ready after 5 min` at lab start | Switch still booting | `make lab-up` again |

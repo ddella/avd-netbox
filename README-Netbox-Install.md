@@ -364,10 +364,14 @@ validate_certs: true
 ca_path: certs/root-ca.pem                 # your internal root (or the bundle)
 # A plain-string token is sent as "Token <value>", which v2 tokens reject.
 # Use the dict form so the plugin sends "Bearer nbt_...".
+api_endpoint: https://netbox.kloud.lan     # not templated by the plugin: plain string
 token:
   type: Bearer
-  value: "{{ lookup('ansible.builtin.env', 'NETBOX_TOKEN') }}"
+  # NETBOX_TOKEN env var if set, else the token in the shared vault.
+  value: "{{ lookup('ansible.builtin.env', 'NETBOX_TOKEN') or (lookup('ansible.builtin.unvault', 'global_vars/avd-netbox-vault-enc.yml') | from_yaml).vault.netbox.netbox_token }}"
 ```
+
+Store the `svc-avd` token in the shared vault as `vault.netbox.netbox_token`. The scripts (`scripts/nb_creds.py`) read the same vault entry and `api_endpoint`, so no environment variables are needed. The exports in step 10 are only for the `curl` test.
 
 The CA certificate is public, so `certs/root-ca.pem` can be committed to the AVD repo. **Never commit the token or the server key.**
 

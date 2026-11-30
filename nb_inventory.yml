@@ -5,9 +5,8 @@
 # NOT USED in phase 1. ansible.cfg points to inventory.yml.
 #
 # To switch:
-#   1. export NETBOX_API=https://netbox.example.com  and
-#       NETBOX_TOKEN=nbt_XXXXXXXXXXXX.YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
-#      on your workstation BEFORE opening the dev container (passed via containerEnv).
+#   1. Set api_endpoint below, and put the token in the shared vault as
+#      vault.netbox.netbox_token (global_vars/avd-netbox-vault-enc.yml). No env vars needed.
 #   2. In ansible.cfg set:  inventory = nb_inventory.yml,inventory_groups.yml
 #   3. Test:  ansible-inventory --graph
 #      The graph must show the same FABRIC / DC1 / SPINES / LEAFS tree as inventory.yml.
@@ -34,10 +33,14 @@ rename_variables:
   - pattern: '^tags$'
     repl: 'nb_tags'
 
-# api_endpoint comes from the NETBOX_API env var.
+# Not a secret, so it lives here. The plugin does not template this option (plain string only).
+api_endpoint: https://netbox.kloud.lan
+# Inventory plugins run BEFORE any vars are loaded, so "{{ vault... }}" is undefined here.
+# Lookups do work: decrypt the shared vault directly (uses vault_identity_list from ansible.cfg).
+# NETBOX_TOKEN, if exported, overrides the vault token (same rule as scripts/nb_creds.py).
 token:
   type: Bearer
-  value: "{{ lookup('ansible.builtin.env', 'NETBOX_TOKEN') }}"
+  value: "{{ lookup('ansible.builtin.env', 'NETBOX_TOKEN') or (lookup('ansible.builtin.unvault', 'global_vars/avd-netbox-vault-enc.yml') | from_yaml).vault.netbox.netbox_token }}"
 validate_certs: true            # keep true; trust your CA with ca_path instead of disabling
 ca_path: certs/root-ca.crt      # internal root CA that signed the NetBox certificate
 config_context: false

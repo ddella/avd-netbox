@@ -15,9 +15,10 @@ device + interface name) and created only if it is missing. Running it twice
 changes nothing the second time. It never deletes anything.
 
 Needs a NetBox token with WRITE permission (the read-only token used by
-nb_inventory.yml and netbox_export.py is not enough). Same environment as
-netbox_export.py: NETBOX_API, NETBOX_TOKEN, and certs/ca-bundle.pem (or
-REQUESTS_CA_BUNDLE) for the internal CA.
+nb_inventory.yml and netbox_export.py is not enough). The URL and token come
+from scripts/nb_creds.py like netbox_export.py, so pass a write token with
+NETBOX_TOKEN, which overrides the vault token. Also needs certs/ca-bundle.pem
+(or REQUESTS_CA_BUNDLE) for the internal CA.
 
 Usage (inside the dev container):
   python scripts/netbox_seed.py --dry-run     # show what would change, write nothing
@@ -37,6 +38,8 @@ from pathlib import Path
 
 import pynetbox
 from pynetbox.core.response import Record
+
+from nb_creds import get_credentials
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CA_BUNDLE = REPO_ROOT / "certs" / "ca-bundle.crt"  # public CAs + internal root (see certs/README.md)
@@ -282,9 +285,7 @@ def main() -> None:
     ap.add_argument("--only", choices=["inventory", "services"], help="seed only the 6a/6b or the 6c objects")
     args = ap.parse_args()
 
-    url, token = os.environ.get("NETBOX_API"), os.environ.get("NETBOX_TOKEN")
-    if not url or not token:
-        sys.exit("Set NETBOX_API and NETBOX_TOKEN (the token needs write permission)")
+    url, token = get_credentials()  # env vars, else nb_inventory.yml + shared vault
     # pynetbox >= 7.6 detects v2 tokens (nbt_...) and sends "Bearer" automatically.
     nb = pynetbox.api(url, token=token)
     # Trust the internal CA: REQUESTS_CA_BUNDLE wins if set, else certs/ca-bundle.pem if present.

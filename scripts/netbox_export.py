@@ -17,7 +17,8 @@ NetBox data model expected (see plan section 4.4):
 This is a starting point for the PoC, not production code: no unit tests yet,
 no pagination tuning, one site only.
 
-Usage (inside the dev container, NETBOX_API / NETBOX_TOKEN set):
+Usage (inside the dev container). URL and token come from nb_inventory.yml and the
+shared vault; NETBOX_API / NETBOX_TOKEN override them if set (see scripts/nb_creds.py):
   python scripts/netbox_export.py --site dc1 --check     # print YAML, write nothing
   python scripts/netbox_export.py --site dc1             # write the file
 """
@@ -31,6 +32,8 @@ import sys
 from pathlib import Path
 
 import pynetbox
+
+from nb_creds import get_credentials
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -112,9 +115,7 @@ def main() -> None:
     ap.add_argument("--check", action="store_true", help="print the YAML instead of writing it")
     args = ap.parse_args()
 
-    url, token = os.environ.get("NETBOX_API"), os.environ.get("NETBOX_TOKEN")
-    if not url or not token:
-        sys.exit("Set NETBOX_API and NETBOX_TOKEN")
+    url, token = get_credentials()  # env vars, else nb_inventory.yml + shared vault
     # pynetbox >= 7.6 detects v2 tokens (nbt_...) and sends "Bearer" automatically.
     nb = pynetbox.api(url, token=token)
     # Trust the internal CA: REQUESTS_CA_BUNDLE wins if set, else certs/ca-bundle.pem if present.

@@ -69,7 +69,8 @@ To upgrade AVD later, change only the image tag (for example `python3.14-avd-v6.
 │   ├── eapi-cert.yml                 # eAPI certificate CSR workflow (csr / --tags import)
 │   └── encrypt_*.yml                 # helpers: encrypt BGP / NTP / TACACS keys, sha512 passwords
 ├── scripts/
-│   ├── netbox-env.sh                 # source it: exports NETBOX_API, prompts for NETBOX_TOKEN
+│   ├── netbox-env.sh                 # optional: exports NETBOX_API, prompts for NETBOX_TOKEN (overrides the vault)
+│   ├── nb_creds.py                   # NetBox URL + token for the scripts (env vars, else nb_inventory.yml + vault)
 │   ├── netbox_seed.py                # seeds NetBox with the pilot devices
 │   ├── netbox_export.py              # PHASE 2 starter: NetBox -> network_services.yml
 │   ├── sign-csrs.sh                  # signs pki/csr/*.csr with the intermediate CA
@@ -99,7 +100,7 @@ These are still under discussion. The skeleton works with the default in each ro
 | Open point | Default in this skeleton | Alternatives / what changes |
 |---|---|---|
 | **Where AVD runs** | Engineer laptop or a Linux jump host, inside the **dev container**. The same image can later run in CI. | CI runner (GitHub Actions / GitLab CI) using the same image tag for build and diff on every PR. Deploys still run from a host that can reach the OOB network. AWX/AAP needs an execution environment built from the same versions. |
-| **Secrets** | **Ansible Vault**: one file, `group_vars/FABRIC/vault.yml`, referenced as `vault_*` vars. NetBox token comes from **environment variables** (`NETBOX_API`, `NETBOX_TOKEN`), never from a file. | CI secrets that inject the vault password. A secrets manager (HashiCorp Vault, 1Password, etc.) through an Ansible lookup plugin replaces the `vault_*` values only. |
+| **Secrets** | **Ansible Vault**: one file, `group_vars/FABRIC/vault.yml`, referenced as `vault_*` vars. NetBox token is in the shared vault (`vault.netbox.netbox_token`); the NetBox URL is `api_endpoint` in `nb_inventory.yml`. `NETBOX_TOKEN` / `NETBOX_API` env vars override them when set. | CI secrets that inject the vault password. A secrets manager (HashiCorp Vault, 1Password, etc.) through an Ansible lookup plugin replaces the `vault_*` values only. |
 | **Directory structure** | Flat, Arista-example style: inventory, group_vars and playbooks at the repo root, one group_vars folder per AVD group. | `inventories/lab` and `inventories/pilot` side by side, each with its own inventory + group_vars and shared playbooks. This is worth doing when lab and hardware need different values (platform, interfaces, IPs). |
 | **Static vs dynamic inventory** | **Static** `inventory.yml` for the lab and first builds. `nb_inventory.yml` is ready for phase 2. | NetBox dynamic inventory (phase 4 below). Fabric intent (tenants/VLANs/endpoints) moves to NetBox through the exporter, which writes YAML into Git so PRs show readable diffs (plan option C). |
 
@@ -218,7 +219,7 @@ name,slug,status
 DC1,dc1,active
 ```
 
-You can enter the configuration via API call. POST it to the REST API with a token that has write permission.
+You can enter the configuration via API call. POST it to the REST API with a token that has write permission. The `curl` examples use `$NETBOX_API` and `$NETBOX_TOKEN`, so export them first (`source scripts/netbox-env.sh`).
 
 ```bash
 curl -X POST "$NETBOX_API/api/dcim/sites/" \
@@ -323,11 +324,7 @@ For real hardware, use the actual model (for example `7050X3`), `Management1`, a
 
 **6b. Switch the inventory to NetBox**
 
-```bash
-# on your workstation, before (re)opening the dev container:
-export NETBOX_API=https://netbox.kloud.lan
-export NETBOX_TOKEN=<read-only v2 token, nbt_...>
-```
+Set the NetBox URL in `nb_inventory.yml` (`api_endpoint: https://netbox.kloud.lan`) and put the read-only v2 token (`nbt_...`) in the shared vault as `vault.netbox.netbox_token`, then re-encrypt `global_vars/avd-netbox-vault-enc.yml`. No environment variables are needed. Inventory plugins run before Ansible loads any vars, so `nb_inventory.yml` decrypts the vault itself with the `unvault` lookup. Run `make check-env` to confirm that both values resolve.
 
 Put your internal root CA in `certs/root-ca.pem` and build `certs/ca-bundle.pem` (see `certs/README.md`) **before** opening the dev container. `nb_inventory.yml` reads the root through `ca_path`, and `scripts/netbox_export.py` uses `certs/ca-bundle.pem` automatically (or `REQUESTS_CA_BUNDLE` if you set it). NetBox 4.5+ v2 tokens are sent as `Bearer`; `nb_inventory.yml` is already set up for that. Server-side setup is in `README-Netbox-Install.md`.
 

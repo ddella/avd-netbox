@@ -21,9 +21,8 @@ help: ## Display help message
 # Optional: make deploy-check LIMIT=dc1-leaf1a
 LIMIT_ARG := $(if $(LIMIT),--limit $(LIMIT))
 
-check-env:        ## Check that all environment variables are defined
-	@test -n "$$NETBOX_API"   || { echo "NETBOX_API not set: source scripts/netbox-env.sh"; exit 1; }
-	@test -n "$$NETBOX_TOKEN" || { echo "NETBOX_TOKEN not set: source scripts/netbox-env.sh"; exit 1; }
+check-env:        ## Check that the NetBox URL and token can be read (nb_inventory.yml + shared vault)
+	@python scripts/nb_creds.py
 
 onboard-cv:   ## Onboard switches in Cloud Vision
 	ansible-playbook playbooks/onboard-cv.yml
