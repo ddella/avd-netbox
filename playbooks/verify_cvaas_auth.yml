@@ -168,7 +168,8 @@
           ansible.builtin.debug:
             msg:
               - "TAGS created successfully!"
-              - "Status: [{{ cv_tag_test.status | default(unknown) }}] | Results: {{ cv_tag_test.json | default('Success - No Content', true) }}"
+              - "Status: [{{ cv_tag_test.status | default(unknown) }}] |
+                  Results: {{ cv_tag_test.json | default('Success - No Content', true) }}"
 
       always:
         - name: 🚫 ABANDON the created CloudVision Workspace

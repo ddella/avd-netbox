@@ -17,12 +17,13 @@ custom_structured_configuration_management_security:
       certificate:
         file: eAPI.crt
         key: eAPI.key
-      # Uncomment ONLY after 'playbooks/eapi-cert.yml --tags import' ran on ALL switches: it imports
-      # int-ca.crt. eAPI then sends leaf + intermediate, so clients that trust only your root CA can verify.
-      # A fresh containerlab has no int-ca.crt: comment it again, or the profile has a missing chain cert.
-      # chain_certificate:
-      #   certificates:
-      #     - int-ca.crt
+        # Uncomment ONLY after 'playbooks/eapi-cert.yml --tags import' ran on ALL switches:
+        # it imports int-ca.crt. eAPI then sends leaf + intermediate, so clients that trust
+        # only your root CA can verify. A fresh containerlab has no int-ca.crt: comment it
+        # again, or the profile has a missing chain cert.
+        # chain_certificate:
+        #   certificates:
+        #     - int-ca.crt
   password:
     policies:
       - name: local_password_hardening

@@ -97,12 +97,16 @@ aaa_settings_profiles:
           groups:
             - "TACACS_SERVER"
           vrf: use_default_mgmt_method_vrf
-          cleartext_key: "{{ vault.aaa.tacacs.servers.server1.key | default(lookup('ansible.builtin.env', 'TACACS_SERVER1'), true) }}"
+          cleartext_key: >-
+            "{{ vault.aaa.tacacs.servers.server1.key | default(lookup('ansible.builtin.env',
+            'TACACS_SERVER1'), true) }}"
         - host: 2.2.2.2
           groups:
             - "TACACS_SERVER"
           vrf: use_default_mgmt_method_vrf
-          cleartext_key: "{{ vault.aaa.tacacs.servers.server2.key | default(lookup('ansible.builtin.env', 'TACACS_SERVER2'), true) }}"
+          cleartext_key: >-
+            "{{ vault.aaa.tacacs.servers.server2.key | default(lookup('ansible.builtin.env',
+            'TACACS_SERVER2'), true) }}"
       policy:
         ignore_unknown_mandatory_attribute: true
     authentication:
@@ -156,12 +160,16 @@ aaa_settings_profiles:
           groups:
             - "RADIUS_SERVER"
           vrf: use_default_mgmt_method_vrf
-          cleartext_key: "{{ vault.aaa.radius.servers.server1.key | default(lookup('ansible.builtin.env', 'RADIUS_SERVER1'), true) }}"
+          cleartext_key: >-
+            "{{ vault.aaa.radius.servers.server1.key | default(lookup('ansible.builtin.env',
+            'RADIUS_SERVER1'), true) }}"
         - host: 4.4.4.4
           groups:
             - "RADIUS_SERVER"
           vrf: use_default_mgmt_method_vrf
-          cleartext_key: "{{ vault.aaa.radius.servers.server2.key | default(lookup('ansible.builtin.env', 'RADIUS_SERVER2'), true) }}"
+          cleartext_key: >-
+            "{{ vault.aaa.radius.servers.server2.key | default(lookup('ansible.builtin.env',
+            'RADIUS_SERVER2'), true) }}"
     authentication:
       login:
         default: group RADIUS_SERVER local

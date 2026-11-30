@@ -111,7 +111,9 @@
           - "TerminAttr VRF      : [{{ cv_vrf }}]"
           - "Token file on EOS   : [{{ cv_token_file }}]"
           - "Onboarding token    : [....{{ cv_onboarding_token[-10:] }}]"
-          - "Token expires       : [{{ '%Y-%m-%d %H:%M:%S' | strftime(cv_token_exp | int) if cv_token_exp | int > 0 else 'unknown' }}]"
+          - >-
+            "Token expires       : [{{ '%Y-%m-%d %H:%M:%S' | strftime(cv_token_exp | int)
+            if cv_token_exp | int > 0 else 'unknown' }}]"
           - "Flags added         : [{{ terminattr_added_flags | join(' ') | default('none (all in the AVD line)', true) }}]"
           - "TerminAttr exec     : [{{ terminattr_exec }}]"
 

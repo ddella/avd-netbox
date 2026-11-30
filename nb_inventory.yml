@@ -40,7 +40,8 @@ api_endpoint: https://netbox.kloud.lan
 # NETBOX_TOKEN, if exported, overrides the vault token (same rule as scripts/nb_creds.py).
 token:
   type: Bearer
-  value: "{{ lookup('ansible.builtin.env', 'NETBOX_TOKEN') or (lookup('ansible.builtin.unvault', 'global_vars/avd-netbox-vault-enc.yml') | from_yaml).vault.netbox.netbox_token }}"
+  value: "{{ lookup('ansible.builtin.env', 'NETBOX_TOKEN') or (lookup('ansible.builtin.unvault',
+          'global_vars/avd-netbox-vault-enc.yml') | from_yaml).vault.netbox.netbox_token }}"
 validate_certs: true            # keep true; trust your CA with ca_path instead of disabling
 ca_path: certs/root-ca.crt      # internal root CA that signed the NetBox certificate
 config_context: false

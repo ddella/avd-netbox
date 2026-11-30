@@ -98,8 +98,8 @@
       ansible.builtin.set_fact:
         switch_csr: >-
           {{ csr_reply.json.result[1].output | default('')
-             | regex_search('-----BEGIN CERTIFICATE REQUEST-----[\s\S]+?-----END CERTIFICATE REQUEST-----')
-             | default('', true) }}
+          | regex_search('-----BEGIN CERTIFICATE REQUEST-----[\s\S]+?-----END CERTIFICATE REQUEST-----')
+          | default('', true) }}
 
     - name: ✅ Check that the switch returned a CSR
       tags: [csr, import]
@@ -228,4 +228,5 @@
           - "Served by eAPI -> {{ served_cert.stdout_lines | join(' | ') }}"
           - >-
             {{ 'OK: eAPI serves the CA-signed certificate.' if 'return code: 0 (ok)' in served_cert.stdout
-               else 'eAPI does not serve it yet: deploy the SSL profile eAPI (make deploy), then run --tags import again to re-check.' }}
+              else 'eAPI does not serve it yet: deploy the SSL profile eAPI (make deploy),
+              then run --tags import again to re-check.' }}
