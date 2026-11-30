@@ -3,16 +3,34 @@
 ############################### Banner ##############################
 #####################################################################
 # https://avd.arista.com/6.5/ansible_collections/arista/avd/roles/eos_cli_config_gen/docs/data-models.html#banners
+#
+# The banners are Jinja templates rendered per host at 'make build'.
+# - login (BEFORE authentication): legal notice + hostname/site only. Do not add model, serial,
+#   version or IPs here: anyone who can reach port 22 sees it (CIS / NIST / DISA STIG guidance).
+# - motd (AFTER login): device metadata for operators.
+# Metadata comes from NetBox (nb_inventory.yml host vars). With the static inventory.yml those
+# vars do not exist, so every field falls back to 'n/a' (or the AVD node type for the role).
+# No build date on purpose: it would change every intended config on every build.
+#
+# Each line is 76 chars: "!! " + 70-char field + " !!". Values longer than 70 chars break the box.
+# The last line of each banner must be EOF (EOS banner terminator).
+
+# Shared values, so login and motd show the same thing.
+banner_site: "{{ (sites | default([]) | first | default('n/a')) | upper }}"
+banner_role: "{{ device_roles | default([]) | first | default(type | default('n/a')) }}"
 
 custom_structured_configuration_banners:
   # Legal notification or security warning displayed to all users before authentication.
   login: |
     !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     !!                                                                        !!
+    !! {{ '%-70s' | format('Device : ' ~ inventory_hostname ~ '  (site ' ~ banner_site ~ ')') }} !!
+    !!                                                                        !!
     !! IF THE COMPANY HAS NOT AUTHORISED YOUR ACCESS TO THIS SYSTEM YOU       !!
     !! WILL COMMIT A CRIMINAL OFFENCE IF YOU DO NOT IMMEDIATELY DISCONNECT.   !!
     !!                                                                        !!
     !! UNAUTHORISED ACCESS IS STRICTLY FORBIDDEN AND A DISCIPLINARY OFFENCE.  !!
+    !! ALL ACTIVITY ON THIS SYSTEM IS LOGGED AND MAY BE MONITORED.            !!
     !!                                                                        !!
     !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
@@ -22,7 +40,16 @@ custom_structured_configuration_banners:
   motd: |
     !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     !!                                                                        !!
-    !!                               MOTD                                     !!
+    !! {{ '%-70s' | format('Hostname   : ' ~ inventory_hostname) }} !!
+    !! {{ '%-70s' | format('Fabric     : ' ~ fabric_name | default('n/a') ~ ' / ' ~ banner_site) }} !!
+    !! {{ '%-70s' | format('Role       : ' ~ banner_role ~ '  (node group ' ~ custom_fields.avd_node_group | default('n/a') ~ ')') }} !!
+    !! {{ '%-70s' | format('Model      : ' ~ device_types | default([]) | first | default('n/a')) }} !!
+    !! {{ '%-70s' | format('Serial     : ' ~ nb_serial | default('n/a')) }} !!
+    !! {{ '%-70s' | format('Mgmt IP    : ' ~ ansible_host | default('n/a') ~ '  (VRF ' ~ mgmt_interface_settings.vrf | default('n/a') ~ ')') }} !!
+    !! {{ '%-70s' | format('Status     : ' ~ status.label | default('n/a') ~ ' in NetBox') }} !!
+    !!                                                                        !!
+    !! CONFIG IS MANAGED BY ARISTA AVD (SOURCE OF TRUTH: NETBOX + GIT).       !!
+    !! MANUAL CHANGES ARE OVERWRITTEN ON THE NEXT DEPLOY.                     !!
     !!                                                                        !!
     !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
