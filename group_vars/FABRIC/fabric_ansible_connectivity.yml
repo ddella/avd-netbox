@@ -6,7 +6,8 @@ ansible_network_os: arista.eos.eos
 # ⚠️ ansible_password MUST be the password AVD configures for that user (aaa_settings.local_users in
 # group_vars/all/aaa.yml). Otherwise the first deploy changes it on the switch, and Ansible is
 # rejected with "HTTP Error 401" in the middle of the deploy. One source: vault.users.<user>.password.
-ansible_user: "{{ vault_ansible_user }}"
+# ansible_user: "{{ vault_ansible_user }}"
+ansible_user: "{{ vault.users.ansible.username }}"
 ansible_password: "{{ vault.users[ansible_user].password }}"
 ansible_become: true
 ansible_become_method: enable
