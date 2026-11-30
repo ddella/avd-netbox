@@ -17,11 +17,14 @@ overlay_routing_protocol: ebgp
 # BGP peer group passwords (EOS type-7 style encrypted strings), from the vault.
 bgp_peer_groups:
   evpn_overlay_peers:
-    password: "{{ vault_bgp_evpn_overlay_password }}"
+    # password: "{{ vault_bgp_evpn_overlay_password }}"
+    password: "{{ vault.bgp.dc_1.evpn_overlay_password }}"
   ipv4_underlay_peers:
-    password: "{{ vault_bgp_ipv4_underlay_password }}"
+    # password: "{{ vault_bgp_ipv4_underlay_password }}"
+    password: "{{ vault.bgp.dc_1.ipv4_underlay_password }}"
   mlag_ipv4_underlay_peer:
-    password: "{{ vault_bgp_mlag_underlay_password }}"
+    # password: "{{ vault_bgp_mlag_underlay_password }}"
+    password: "{{ vault.bgp.dc_1.mlag_underlay_password }}"
 
 # Targets Structured Config phase. Do NOT use 'custom_templates'.
 # https://avd.arista.com/6.5/ansible_collections/arista/avd/roles/eos_designs/docs/how-to/custom-templates.html
