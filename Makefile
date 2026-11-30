@@ -16,7 +16,7 @@ help: ## Display help message
 	@grep -E '^[0-9a-zA-Z_%.-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
 
 # Shortcuts. Run inside the dev container (except lab-up / lab-down, run on the lab host).
-.PHONY: help check-env build deploy-check deploy validate inventory export-check lab-up lab-down
+.PHONY: help check-env onboard-cv build deploy-check deploy validate inventory export-check lab-up lab-down
 
 # Optional: make deploy-check LIMIT=dc1-leaf1a
 LIMIT_ARG := $(if $(LIMIT),--limit $(LIMIT))
@@ -24,8 +24,9 @@ LIMIT_ARG := $(if $(LIMIT),--limit $(LIMIT))
 check-env:        ## Check that the NetBox URL and token can be read (nb_inventory.yml + shared vault)
 	@python scripts/nb_creds.py
 
-onboard-cv:   ## Onboard switches in Cloud Vision
-	ansible-playbook playbooks/onboard-cv.yml
+# Fresh lab (before step 8): make onboard-cv PASSWORD=admin   — after step 8: make onboard-cv
+onboard-cv:   ## Onboard switches in Cloud Vision (PASSWORD=admin on a fresh lab)
+	ansible-playbook playbooks/onboard-cv.yml -e "target_hosts=DC1" $(if $(PASSWORD),-e ansible_password=$(PASSWORD)) $(LIMIT_ARG)
 
 build: check-env  ## Generate configs + docs (offline)
 	ansible-playbook playbooks/build.yml

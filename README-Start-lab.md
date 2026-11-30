@@ -156,14 +156,14 @@ This generates `intended/configs/<host>.cfg` and the documentation in `documenta
 ## 7. Onboard the switches to CloudVision
 
 ```bash
-ansible-playbook playbooks/onboard-cv.yml -e "target_hosts=DC1" -e ansible_password=admin
+make onboard-cv PASSWORD=admin
 # One switch:
-#   ansible-playbook playbooks/onboard-cv.yml --limit dc1-leaf1a -e ansible_password=admin
+#   make onboard-cv PASSWORD=admin LIMIT=dc1-leaf1a
 ```
 
-> **Why `-e ansible_password=admin`?** A freshly started lab still has the initial login `admin` / `admin`. Ansible normally logs in with the password from the vault (`vault.users.admin.password`), and the switches only get that password after the first push in step 8. So until then, override it for the run with `-e ansible_password=admin`. Extra vars (`-e`) take precedence over the vault value.
+> **Why `PASSWORD=admin`?** A freshly started lab still has the initial login `admin` / `admin`. Ansible normally logs in with the password from the vault (`vault.users.admin.password`), and the switches only get that password after the first push in step 8. So until then, `PASSWORD=admin` overrides it for the run (the Makefile passes it as `-e ansible_password=admin`, and extra vars take precedence over the vault value).
 >
-> Don't use it after step 8: the switches then use the vault password, so run the command without `-e ansible_password=...` (or `make onboard-cv`, which can't pass `-e`).
+> Don't use it after step 8: the switches then use the vault password, so run plain `make onboard-cv` (optionally with `LIMIT=<host>`).
 
 For each switch, the playbook:
 
@@ -175,7 +175,7 @@ For each switch, the playbook:
 
 | Error | Fix |
 |-------|-----|
-| `HTTP Error 401` | Wrong password for the switch's current state: `-e ansible_password=admin` on a new lab, nothing after step 8. |
+| `HTTP Error 401` | Wrong password for the switch's current state: `PASSWORD=admin` on a new lab, nothing after step 8. |
 | Token expired | Generate a new onboarding token in CloudVision and update the vault. |
 | VRF not found | Check `mgmt_interface_settings.vrf` in `group_vars/all/mgmt.yml` (case-sensitive: `MGMT`). |
 
