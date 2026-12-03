@@ -31,6 +31,7 @@ crt:
       - netbox
     ip:
       - 10.61.0.91
+      - 192.168.0.91
   keyUsage:
     # - "TLS Web Client Authentication"
     # - "TLS Web Server Authentication"
