@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="436" viewBox="0 0 1000 436" role="img" aria-labelledby="title">
+<title id="title">Add a VLAN workflow: NetBox, netbox_export.py, network_services.yml in Git, AVD build, configs and diff, deploy, ANTA</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"/></marker>
+<style>
+text { font-family: Inter, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif; font-size: 13px; fill: #1f2328; }
+.head { font-size: 21px; font-weight: 600; }
+.sub { font-size: 14px; fill: #57606a; }
+.name { font-size: 17px; font-weight: 600; }
+.note { fill: #57606a; }
+.num { fill: #ffffff; font-weight: 700; text-anchor: middle; }
+.code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace; font-size: 12px; font-weight: 600; }
+.box { stroke-width: 1.5; }
+.flow { fill: none; stroke: #57606a; stroke-width: 2; }
+</style>
+</defs>
+<rect width="1000" height="436" fill="#ffffff"/>
+<text x="30" y="36" class="head">Add a VLAN: from NetBox to validated switches</text>
+<text x="30" y="60" class="sub">The operator describes what they want; AVD works out how, on every switch that needs it.</text>
+
+<!-- Row 1: cards at x = 30, 275, 520, 765 -->
+<g transform="translate(30 82)">
+<rect class="box" width="205" height="132" rx="8" fill="#eef5fd" stroke="#2f6fb5"/>
+<circle cx="24" cy="26" r="12" fill="#2f6fb5"/><text x="24" y="31" class="num">1</text>
+<text x="44" y="32" class="name">NetBox</text>
+<text x="14" y="65" class="code" style="fill:#2f6fb5">VLAN + prefix + gateway</text>
+<text x="14" y="91" class="note">Source of truth</text>
+<text x="14" y="111" class="note">Operator enters VLAN 130</text>
+</g>
+<g transform="translate(275 82)">
+<rect class="box" width="205" height="132" rx="8" fill="#fffbea" stroke="#8a6900"/>
+<circle cx="24" cy="26" r="12" fill="#8a6900"/><text x="24" y="31" class="num">2</text>
+<text x="44" y="32" class="name">Export</text>
+<text x="14" y="65" class="code" style="fill:#8a6900">netbox_export.py</text>
+<text x="14" y="91" class="note">Reads NetBox and writes</text>
+<text x="14" y="111" class="note">the AVD variables</text>
+</g>
+<g transform="translate(520 82)">
+<rect class="box" width="205" height="132" rx="8" fill="#ebfaee" stroke="#2f7d41"/>
+<circle cx="24" cy="26" r="12" fill="#2f7d41"/><text x="24" y="31" class="num">3</text>
+<text x="44" y="32" class="name">Intent in Git</text>
+<text x="14" y="65" class="code" style="fill:#2f7d41">network_services.yml</text>
+<text x="14" y="91" class="note">Generated and committed</text>
+<text x="14" y="111" class="note">4 new lines</text>
+</g>
+<g transform="translate(765 82)">
+<rect class="box" width="205" height="132" rx="8" fill="#fffbea" stroke="#8a6900"/>
+<circle cx="24" cy="26" r="12" fill="#8a6900"/><text x="24" y="31" class="num">4</text>
+<text x="44" y="32" class="name">AVD build</text>
+<text x="14" y="65" class="code" style="fill:#8a6900">make build</text>
+<text x="14" y="91" class="note">Derives VNI, RD and RT</text>
+<text x="14" y="111" class="note">Offline: no switch touched</text>
+</g>
+
+<!-- Row 2 -->
+<g transform="translate(30 276)">
+<rect class="box" width="205" height="132" rx="8" fill="#ebfaee" stroke="#2f7d41"/>
+<circle cx="24" cy="26" r="12" fill="#2f7d41"/><text x="24" y="31" class="num">5</text>
+<text x="44" y="32" class="name">Configs + diff</text>
+<text x="14" y="65" class="code" style="fill:#2f7d41">intended/configs/*.cfg</text>
+<text x="14" y="91" class="note">6 leaves change</text>
+<text x="14" y="111" class="note">Review in a pull request</text>
+</g>
+<g transform="translate(275 276)">
+<rect class="box" width="205" height="132" rx="8" fill="#fff0fb" stroke="#a83388"/>
+<circle cx="24" cy="26" r="12" fill="#a83388"/><text x="24" y="31" class="num">6</text>
+<text x="44" y="32" class="name">Deploy</text>
+<text x="14" y="65" class="code" style="fill:#a83388">make deploy/cv-deploy</text>
+<text x="14" y="91" class="note">eAPI or CloudVision</text>
+<text x="14" y="111" class="note">Dry run first</text>
+</g>
+<g transform="translate(520 276)">
+<rect class="box" width="205" height="132" rx="8" fill="#fff0fb" stroke="#a83388"/>
+<circle cx="24" cy="26" r="12" fill="#a83388"/><text x="24" y="31" class="num">7</text>
+<text x="44" y="32" class="name">ANTA</text>
+<text x="14" y="65" class="code" style="fill:#a83388">make validate</text>
+<text x="14" y="91" class="note">Tests the fabric against</text>
+<text x="14" y="111" class="note">the new intent</text>
+</g>
+
+<!-- Flow -->
+<path class="flow" marker-end="url(#arrow)" d="M238 148H271"/>
+<path class="flow" marker-end="url(#arrow)" d="M483 148H516"/>
+<path class="flow" marker-end="url(#arrow)" d="M728 148H761"/>
+<path class="flow" marker-end="url(#arrow)" d="M867.5 217V245H132.5V272"/>
+<path class="flow" marker-end="url(#arrow)" d="M238 342H271"/>
+<path class="flow" marker-end="url(#arrow)" d="M483 342H516"/>
+
+<!-- Legend -->
+<text x="779" y="300" style="font-weight:600">Where it happens</text>
+<rect class="box" x="779" y="316" width="18" height="14" rx="3" fill="#eef5fd" stroke="#2f6fb5"/><text x="807" y="328">NetBox</text>
+<rect class="box" x="779" y="341" width="18" height="14" rx="3" fill="#fffbea" stroke="#8a6900"/><text x="807" y="353">Dev container</text>
+<rect class="box" x="779" y="366" width="18" height="14" rx="3" fill="#ebfaee" stroke="#2f7d41"/><text x="807" y="378">Git repository</text>
+<rect class="box" x="779" y="391" width="18" height="14" rx="3" fill="#fff0fb" stroke="#a83388"/><text x="807" y="403">Switches</text>
+</svg>
